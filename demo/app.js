@@ -59,14 +59,38 @@
     None: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M4 12 12 4"/></svg>',
     Lock: '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
     Menu: '<svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10"/></svg>',
-    Mute: '<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="m11 6 4 4m0-4-4 4"/></svg>',
-    Volume: '<svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/></svg>',
     Theme: '<svg viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></svg>',
-    Sync: '<svg viewBox="0 0 16 16"><path d="M13 4v3h-3M3 12V9h3"/><path d="M12.6 7A5 5 0 0 0 3.8 5.2M3.4 9a5 5 0 0 0 8.8 1.8"/></svg>',
     Diag: '<svg viewBox="0 0 16 16"><path d="M1 8h3l2-5 4 10 2-5h3"/></svg>',
-    Help: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M6 6.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1V10M8 12v.1"/></svg>',
+    Coffee: '<svg viewBox="0 0 16 16"><path d="M2.5 6.5h9v3a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4z"/><path d="M11.5 7.5h1a2 2 0 0 1 0 4h-1.2M5 1.5v2.5M8 1.5v2.5"/></svg>',
   };
   const deviceIcon = (type) => ICONS[type] || ICONS.Speaker;
+
+  const COFFEE_URL = "https://buymeacoffee.com/georgiosnikitas";
+  // QR code (version 3, ECC M) of COFFEE_URL, one 29-bit row per hex word, made with node-qrcode.
+  // Regenerate it if the URL changes.
+  const COFFEE_QR =
+    "1fcd9f7f 104e3941 175d425d 175cc85d 17575f5d 105b7041 1fd5557f 001a2300 17c7ce7c 098f1ef1 " +
+    "0ce02930 1618512a 12c6c80c 13af57f1 1ed2b9bc 1ca84102 0c59382c 123497f5 17d2f0b4 16179372 " +
+    "174849f7 00141d1f 1fc03b5c 105c6312 175109f7 1753512f 17537efe 1048954a 1fdf2a54";
+  function qrSvg(hexRows) {
+    const rows = hexRows.split(" ").map((h) => parseInt(h, 16));
+    const n = rows.length;
+    let d = "";
+    rows.forEach((bits, y) => {
+      for (let x = 0; x < n; ) {
+        if (!((bits >>> (n - 1 - x)) & 1)) {
+          x++;
+          continue;
+        }
+        let w = 0;
+        while (x + w < n && (bits >>> (n - 1 - x - w)) & 1) w++;
+        d += `M${x} ${y}h${w}v1h-${w}z`;
+        x += w;
+      }
+    });
+    const q = 2; // quiet zone, in modules; the white card adds the rest
+    return `<svg viewBox="${-q} ${-q} ${n + 2 * q} ${n + 2 * q}" shape-rendering="crispEdges"><rect x="${-q}" y="${-q}" width="${n + 2 * q}" height="${n + 2 * q}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
 
   const GLYPH = {
     prev: '<svg viewBox="0 0 10 10"><path d="M1 1h1.6v8H1zM9 1v8L3 5z"/></svg>',
@@ -291,7 +315,7 @@
     gen: 0,
     stack: ["now"],
     sel: { devices: 0, menu: 0 },
-    scroll: { diag: 0, help: 0 },
+    scroll: { diag: 0 },
     theme: loadTheme(),
     conn: "connecting", // connecting | ok | wifi | spotify | auth | rate
     everOk: false,
@@ -306,7 +330,6 @@
     lastTrackId: null,
     transport: null,
     vol: { target: null, holding: false, pending: null, timer: 0, lastSent: null },
-    muted: false,
     lastNonZero: null,
     transfer: null,
     failNote: "",
@@ -441,10 +464,7 @@
     ui.lastTrackId = tid;
 
     const v = body.device?.volume_percent;
-    if (v > 0 && !ui.vol.pending && !ui.vol.holding) {
-      ui.muted = false;
-      ui.lastNonZero = v;
-    }
+    if (v > 0 && !ui.vol.pending && !ui.vol.holding) ui.lastNonZero = v;
   }
   let sessionHint = false;
 
@@ -596,10 +616,7 @@
 
   function setVolTarget(v, immediate) {
     ui.vol.target = v;
-    if (v > 0) {
-      ui.muted = false;
-      ui.lastNonZero = v;
-    }
+    if (v > 0) ui.lastNonZero = v;
     if (immediate) {
       clearTimeout(ui.vol.timer);
       ui.vol.timer = 0;
@@ -636,7 +653,6 @@
     ui.vol.target = null;
     ui.vol.pending = null;
     ui.vol.lastSent = null;
-    ui.muted = confirmedVol() === 0 && ui.muted;
     toast(`Volume didn't change — ${reason}.`, "error");
   }
 
@@ -647,7 +663,7 @@
     ui.vol.pending = null;
     ui.vol.target = null;
     ui.vol.lastSent = null;
-    toast(p.value === 0 && ui.muted ? "Muted" : `Volume ${p.value}%`, "success");
+    toast(p.value === 0 ? "Muted" : `Volume ${p.value}%`, "success");
   }
 
   function toggleMute() {
@@ -657,12 +673,10 @@
       return;
     }
     const cur = shownVol() ?? 0;
-    if (ui.muted || cur === 0) {
-      ui.muted = false;
-      setVolTarget(ui.lastNonZero || 50, true);
-    } else {
+    // 0% is mute, however it got there; unmuting restores the last level heard.
+    if (cur === 0) setVolTarget(ui.lastNonZero || 50, true);
+    else {
       ui.lastNonZero = cur;
-      ui.muted = true;
       setVolTarget(0, true);
     }
   }
@@ -751,7 +765,7 @@
 
   function open(name) {
     if (screen() !== name) ui.stack.push(name);
-    if (name === "diag" || name === "help") ui.scroll[name] = 0;
+    if (name === "diag") ui.scroll.diag = 0;
     if (name === "menu") ui.sel.menu = 0;
     if (name === "devices") {
       const list = ui.snap?.devices || [];
@@ -771,23 +785,17 @@
 
   function menuItems() {
     const n = ui.snap?.devices?.length ?? 0;
-    const v = shownVol();
     return [
       { id: "devices", icon: ICONS.Speaker, label: "Devices", sub: ui.snap ? `${n} available` : "" },
-      { id: "mute", icon: ui.muted ? ICONS.Volume : ICONS.Mute, label: ui.muted ? "Unmute" : "Mute", sub: v == null ? "—" : `${v}%` },
       { id: "theme", icon: ICONS.Theme, label: "Theme", sub: ui.theme === "latte" ? "Latte" : "Macchiato" },
-      { id: "sync", icon: ICONS.Sync, label: "Sync now", sub: "" },
       { id: "diag", icon: ICONS.Diag, label: "Diagnostics", sub: ui.mode === "live" ? "Live" : "Simulator" },
-      { id: "help", icon: ICONS.Help, label: "Buttons", sub: "" },
+      { id: "coffee", icon: ICONS.Coffee, label: "Buy me a coffee", sub: "" },
     ];
   }
 
   function menuSelect() {
     const item = menuItems()[ui.sel.menu];
-    if (item.id === "devices") open("devices");
-    else if (item.id === "mute") toggleMute();
-    else if (item.id === "theme") toggleTheme();
-    else if (item.id === "sync") sync();
+    if (item.id === "theme") toggleTheme();
     else open(item.id);
     render();
   }
@@ -828,13 +836,13 @@
       labels: { a: "Previous track; hold for devices", b: () => `${isPlaying() ? "Pause" : "Play"}; hold for menu`, c: "Next track; hold to mute", up: "Volume up", down: "Volume down" },
     },
     devices: {
-      keys: () => [{ text: "‹ Back" }, { text: "Select" }, { text: "Sync" }],
+      keys: () => [{ text: "‹ Back" }, { text: "Select" }, { text: "" }],
       a: back,
       b: devicesSelect,
-      c: sync,
+      c: () => {},
       up: () => move("devices", -1),
       down: () => move("devices", 1),
-      labels: { a: "Back", b: "Play on the selected device", c: "Sync now", up: "Previous device", down: "Next device" },
+      labels: { a: "Back", b: "Play on the selected device", c: "Nothing", up: "Previous device", down: "Next device" },
     },
     menu: {
       keys: () => [{ text: "‹ Back" }, { text: "Select" }, { text: "Close" }],
@@ -854,14 +862,14 @@
       down: () => move("diag", 1),
       labels: { a: "Back", b: "Sync now", c: () => (ui.mode === "live" ? "Switch to Simulator" : "Switch to Live"), up: "Scroll up", down: "Scroll down" },
     },
-    help: {
+    coffee: {
       keys: () => [{ text: "‹ Back" }, { text: "" }, { text: "" }],
       a: back,
       b: () => {},
       c: () => {},
-      up: () => move("help", -1),
-      down: () => move("help", 1),
-      labels: { a: "Back", b: "Nothing", c: "Nothing", up: "Scroll up", down: "Scroll down" },
+      up: () => {},
+      down: () => {},
+      labels: { a: "Back", b: "Nothing", c: "Nothing", up: "Nothing", down: "Nothing" },
     },
   };
 
@@ -1068,7 +1076,8 @@
     volEl.classList.toggle("off", blocked || v == null);
     volEl.classList.toggle("pending", pending);
     $("vol-fill").style.height = `${v ?? 0}%`;
-    $("vol-readout").textContent = v == null ? "—" : v === 0 && ui.muted ? "Mute" : `${v}%`;
+    volEl.classList.toggle("muted", v === 0);
+    $("vol-readout").textContent = v == null ? "—" : v === 0 ? "Mute" : `${v}%`;
   }
 
   function listView(name) {
@@ -1123,22 +1132,20 @@
           <dt>Last error</dt><dd>${ui.lastErr ? esc(`${new Date(ui.lastErr.at).toLocaleTimeString()} ${ui.lastErr.text}`) : "none"}</dd>
         </dl>
         <pre>${esc(ui.lastPayload)}</pre></div>`;
-    } else if (name === "help") {
-      title = "Buttons";
-      const rows = [
-        ["A", "Previous · hold: Devices"],
-        ["B", "Play / Pause · hold: Menu"],
-        ["C", "Next · hold: Mute"],
-        ["▲ ▼", "Volume ±5 · hold to ramp"],
-        ["Lists", "▲▼ move · A back · B select"],
-        ["Keys", "←/→ Space M T Esc"],
-      ];
-      html = `<div style="transform:translateY(${-ui.scroll.help}px)">${rows
-        .map(([k, t]) => `<div class="row static"><span class="sub" style="min-width:30px">${esc(k)}</span><span class="lbl">${esc(t)}</span></div>`)
-        .join("")}</div>`;
+    } else if (name === "coffee") {
+      title = "Buy me a coffee";
+      // On the Tufty the QR is the only way out; in the demo it is also a link.
+      html = `<div class="coffee">
+        <a class="qr" href="${COFFEE_URL}" target="_blank" rel="noopener" aria-label="Buy me a coffee (opens ${esc(COFFEE_URL.replace("https://", ""))})">${qrSvg(COFFEE_QR)}</a>
+        <div class="coffee-text">
+          <p class="coffee-lead">Enjoying TuftLoco?</p>
+          <p>Scan with your phone to buy me a coffee.</p>
+          <p class="coffee-url">${esc(COFFEE_URL.replace("https://", ""))}</p>
+        </div></div>`;
     }
     $("list-title").textContent = title;
     $("list-badge").textContent = badge;
+    $("view-list").classList.toggle("no-scroll", name === "coffee");
     list.innerHTML = html;
 
     const selIndex = name === "devices" ? ui.sel.devices : name === "menu" ? ui.sel.menu : -1;

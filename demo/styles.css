@@ -303,6 +303,7 @@ body {
 .vol.pending .vol-fill { background: var(--peach); }
 .vol.pending .vol-readout { color: var(--peach); }
 .vol.off { opacity: 0.4; }
+.vol.muted .vol-readout { color: var(--subtext0); }
 
 .meta { padding: 4px 10px 0; }
 .title-row { display: flex; align-items: baseline; gap: 6px; }
@@ -409,6 +410,17 @@ body {
 .row.restricted { opacity: 0.55; }
 .row.static { height: auto; min-height: 20px; padding: 4px 8px; }
 .row.static .lbl { white-space: normal; }
+
+.no-scroll .scroll-hint { display: none; }
+.coffee { display: flex; align-items: center; gap: 12px; height: 100%; padding: 2px 6px 6px; }
+/* Always black on white, whatever the theme, so phone cameras read it. */
+.coffee .qr { flex: none; display: block; width: 118px; height: 118px; padding: 4px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.coffee .qr svg { display: block; width: 100%; height: 100%; }
+.coffee .qr:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
+.coffee-text { min-width: 0; font-size: 9px; font-weight: 600; line-height: 1.35; color: var(--subtext0); }
+.coffee-text p { margin: 0 0 6px; }
+.coffee-lead { font-size: 12px; font-weight: 800; color: var(--text); }
+.coffee-url { font: 700 8px/1.3 var(--mono); color: var(--mauve); overflow-wrap: anywhere; }
 
 .empty {
   margin-top: 8px; padding: 14px 12px;

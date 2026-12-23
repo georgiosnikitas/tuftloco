@@ -18,7 +18,7 @@ The *Demo lab* panel acts as Spotify, the network and other listeners: switch pl
 | --- | --- | --- | --- |
 | A | `A` `←` | Previous · *hold*: Devices | Back |
 | B | `B` `Space` `Enter` | Play/Pause · *hold*: Menu | Select |
-| C | `C` `→` | Next · *hold*: Mute | Screen action (Sync / Close / Live↔Simulator) |
+| C | `C` `→` | Next · *hold*: Mute (0% shows as Mute) | Menu: Close · Diagnostics: Live↔Simulator |
 | Up / Down | `↑` `↓` | Volume ±5 (hold to ramp) | Move / scroll |
 | — | `M` `T` `Esc` | Mute · Theme · Back | |
 
@@ -30,7 +30,7 @@ Click the hardware buttons on the mockup, or press and hold them for the long-pr
 - **Latest press wins** — nothing is queued; a second Play/Pause while one is pending reverses it.
 - **Polling** every 2.5 s without overlap, backing off up to 30 s when offline, honouring `Retry-After`, and stopping on revoked authorization.
 - **Clear states** for idle, no active device, no devices, restricted speakers and devices without volume control.
-- **Menu**: Devices, Mute, Theme (Catppuccin Macchiato / Latte), Sync now, Diagnostics (with Live/Simulator switch and a redacted payload) and Buttons help.
+- **Menu**: Devices, Theme (Catppuccin Macchiato / Latte), Diagnostics (Sync, Live/Simulator switch and a redacted payload) and Buy me a coffee (a QR code for [buymeacoffee.com/georgiosnikitas](https://buymeacoffee.com/georgiosnikitas)).
 
 ## License
 
