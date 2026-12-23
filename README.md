@@ -18,7 +18,7 @@ The *Demo lab* panel acts as Spotify, the network and other listeners: switch pl
 | --- | --- | --- | --- |
 | A | `A` `←` | Previous · *hold*: Devices | Back |
 | B | `B` `Space` `Enter` | Play/Pause · *hold*: Menu | Select |
-| C | `C` `→` | Next · *hold*: Mute (0% shows as Mute) | Menu: Close · Diagnostics: Live↔Simulator |
+| C | `C` `→` | Next · *hold*: Mute (0% shows as Mute) | Diagnostics: Live↔Simulator |
 | Up / Down | `↑` `↓` | Volume ±5 (hold to ramp) | Move / scroll |
 | — | `M` `T` `Esc` | Mute · Theme · Back | |
 

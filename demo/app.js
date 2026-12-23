@@ -778,11 +778,6 @@
     if (ui.stack.length > 1) ui.stack.pop();
     render();
   }
-  const home = () => {
-    ui.stack = ["now"];
-    render();
-  };
-
   function menuItems() {
     const n = ui.snap?.devices?.length ?? 0;
     return [
@@ -845,13 +840,13 @@
       labels: { a: "Back", b: "Play on the selected device", c: "Nothing", up: "Previous device", down: "Next device" },
     },
     menu: {
-      keys: () => [{ text: "‹ Back" }, { text: "Select" }, { text: "Close" }],
+      keys: () => [{ text: "‹ Back" }, { text: "Select" }, { text: "" }],
       a: back,
       b: menuSelect,
-      c: home,
+      c: () => {},
       up: () => move("menu", -1),
       down: () => move("menu", 1),
-      labels: { a: "Back", b: "Select", c: "Close menu", up: "Previous item", down: "Next item" },
+      labels: { a: "Back", b: "Select", c: "Nothing", up: "Previous item", down: "Next item" },
     },
     diag: {
       keys: () => [{ text: "‹ Back" }, { text: "Sync" }, { text: ui.mode === "live" ? "→ Sim" : "→ Live" }],
