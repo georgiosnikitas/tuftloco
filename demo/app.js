@@ -337,6 +337,15 @@
   };
 
   const screen = () => ui.stack[ui.stack.length - 1];
+
+  // The Tufty's own hardware: read locally (network interface, battery ADC, RTC), never from Spotify.
+  const tufty = { rssi: -58, battery: 78, usb: false };
+  const wifiUp = () => !(ui.mode === "live" && cloud.fault === "wifi"); // the Simulator ignores lab faults
+  function wifiLevel() {
+    const r = tufty.rssi;
+    return r >= -60 ? 3 : r >= -70 ? 2 : r >= -80 ? 1 : 0;
+  }
+  const WIFI_WORDS = ["Weak", "Fair", "Good", "Excellent"];
   const api = (method, path, body) => (ui.mode === "live" ? liveApi(method, path, body) : simApi(method, path, body));
 
   function record(res) {
@@ -987,6 +996,42 @@
     $("out-icon").innerHTML = d ? deviceIcon(d.type) : ICONS.None;
     const led = $("led");
     led.className = `led ${statusTone()}`;
+    statusBar();
+  }
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+  // Arcs centred on the dot at (8, 10.4), radii 3, 6 and 9, from 45° to 135°.
+  const WIFI_ARCS = ["M5.88 8.28A3 3 0 0 1 10.12 8.28", "M3.76 6.16A6 6 0 0 1 12.24 6.16", "M1.64 4.04A9 9 0 0 1 14.36 4.04"];
+  let lastWifiKey = "";
+
+  function statusBar() {
+    const d = new Date();
+    const hhmm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    const clock = $("clock");
+    if (clock.textContent !== hhmm) {
+      clock.textContent = hhmm;
+      clock.dateTime = hhmm;
+    }
+
+    const up = wifiUp();
+    const level = up ? wifiLevel() : 0;
+    const wifiKey = `${up}|${level}`;
+    if (wifiKey !== lastWifiKey) {
+      lastWifiKey = wifiKey;
+      const wifi = $("wifi");
+      const arcs = WIFI_ARCS.map((p, i) => `<path d="${p}"${up && i < level ? "" : ' class="dim"'}/>`).join("");
+      wifi.innerHTML = `<svg viewBox="0 0 16 12">${arcs}<circle class="dot${up ? "" : " dim"}" cx="8" cy="10.4" r="1.2"/>${up ? "" : '<path class="slash" d="M2.5 1.5l11 9.5"/>'}</svg>`;
+      wifi.className = `wifi${up ? (level === 0 ? " weak" : "") : " off"}`;
+      wifi.setAttribute("aria-label", up ? `Wi-Fi signal ${WIFI_WORDS[level].toLowerCase()}` : "Wi-Fi disconnected");
+    }
+
+    const pct = tufty.battery;
+    const batt = $("batt");
+    batt.className = `batt${tufty.usb ? " charging" : pct <= 10 ? " critical" : pct <= 20 ? " low" : ""}`;
+    $("batt-fill").style.width = `${pct}%`;
+    $("batt-bolt").hidden = !tufty.usb;
+    $("batt-pct").textContent = `${pct}%`;
+    batt.setAttribute("aria-label", `Battery ${pct}%${tufty.usb ? ", charging" : ""}`);
   }
 
   function statusTone() {
@@ -1122,6 +1167,8 @@
         <dl>
           <dt>Mode</dt><dd>${ui.mode === "live" ? "Live (mock Spotify)" : "Simulator — sends nothing"}</dd>
           <dt>Status</dt><dd>${esc(conn)}</dd>
+          <dt>Wi-Fi</dt><dd>${wifiUp() ? `${esc(String(tufty.rssi).replace("-", "−"))} dBm · ${WIFI_WORDS[wifiLevel()]}` : "Disconnected"}</dd>
+          <dt>Battery</dt><dd>${tufty.battery}% · ${tufty.usb ? "charging (USB)" : "on battery"}</dd>
           <dt>Last poll</dt><dd>HTTP ${esc(ui.lastStatus)}${ui.snapAt ? ` · ok ${((now() - ui.snapAt) / 1000).toFixed(1)}s ago` : ""}</dd>
           <dt>Next poll</dt><dd>${esc(nextPoll)}</dd>
           <dt>Pending</dt><dd>${esc(pend)}</dd>
@@ -1269,6 +1316,22 @@
   $("latency").addEventListener("input", (e) => {
     cloud.latency = Number(e.target.value);
     $("latency-out").textContent = `${cloud.latency} ms`;
+  });
+
+  // The Tufty's hardware state is local, so it shows at once (also in Simulator mode).
+  $("rssi").addEventListener("input", (e) => {
+    tufty.rssi = Number(e.target.value);
+    $("rssi-out").textContent = `${String(tufty.rssi).replace("-", "−")} dBm`;
+    render();
+  });
+  $("battery").addEventListener("input", (e) => {
+    tufty.battery = Number(e.target.value);
+    $("battery-out").textContent = `${tufty.battery}%`;
+    render();
+  });
+  $("usb").addEventListener("change", (e) => {
+    tufty.usb = e.target.checked;
+    render();
   });
 
   document.querySelectorAll("[data-else]").forEach((b) =>

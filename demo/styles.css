@@ -187,15 +187,46 @@ body {
   padding: 0 8px;
   border-bottom: 1px solid var(--line);
 }
-.brand { display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 10.5px; letter-spacing: 0.02em; }
+.brand { flex: none; display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 10.5px; letter-spacing: 0.02em; }
 .logo { width: 12px; height: 12px; fill: none; stroke: var(--mauve); stroke-width: 1.4; }
 .sim-tag {
   font: 800 6.5px/1 var(--font); letter-spacing: 0.08em;
   padding: 2px 3px; border-radius: 3px;
   background: var(--green); color: var(--on-accent);
 }
-.out { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 8.5px; font-weight: 600; color: var(--subtext0); }
+.out { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; font-size: 8.5px; font-weight: 600; color: var(--subtext0); }
 .out-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+
+/* Clock, Wi-Fi and battery: the Tufty's own state, read locally (no Spotify round trip). */
+.status {
+  flex: none;
+  display: flex; align-items: center; gap: 5px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  color: var(--subtext0);
+}
+.clock { font: 800 9px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
+.wifi { display: block; color: var(--subtext0); }
+.wifi svg { display: block; width: 12px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.wifi svg .dot { fill: currentColor; stroke: none; }
+.wifi svg .dim { opacity: 0.28; }
+.wifi svg .slash { stroke: var(--red); opacity: 1; }
+.wifi.weak { color: var(--peach); }
+.wifi.off { color: var(--red); }
+.batt { display: flex; align-items: center; gap: 2px; color: var(--subtext0); }
+.batt-icon {
+  position: relative;
+  width: 14px; height: 7px; padding: 1px;
+  border: 1px solid currentColor; border-radius: 2px;
+  box-sizing: border-box;
+}
+.batt-icon::after { content: ""; position: absolute; right: -3px; top: 1.5px; width: 1.5px; height: 2px; border-radius: 0 1px 1px 0; background: currentColor; }
+.batt-fill { display: block; height: 100%; width: 0; border-radius: 0.5px; background: currentColor; }
+.batt-bolt svg { display: block; width: 5px; height: 8px; fill: currentColor; }
+.batt-pct { font: 700 8px/1 var(--font); font-variant-numeric: tabular-nums; }
+.batt.low { color: var(--peach); }
+.batt.critical { color: var(--red); }
+.batt.charging { color: var(--green); }
 .out-icon svg { width: 10px; height: 10px; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .led { width: 5px; height: 5px; border-radius: 50%; background: var(--overlay0); flex: none; }
 .led.green { background: var(--green); box-shadow: 0 0 5px var(--green); animation: pulse 1.6s ease-in-out infinite; }
@@ -494,6 +525,10 @@ body {
 .range { display: flex; align-items: center; gap: 10px; }
 .range input { flex: 1; accent-color: #c6a0f6; }
 .range output { font: 700 12px var(--mono); min-width: 60px; text-align: right; }
+.range + .range { margin-top: 6px; }
+.range-lbl { flex: none; width: 82px; font-size: 13px; }
+.check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
+.check input { accent-color: #c6a0f6; }
 .lab details { margin-bottom: 12px; }
 .lab summary { cursor: pointer; font-weight: 700; font-size: 13px; color: #b7bdf8; margin-bottom: 6px; }
 .keymap { width: 100%; border-collapse: collapse; font-size: 12px; }
