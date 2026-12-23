@@ -26,7 +26,7 @@ Click the hardware buttons on the mockup, or press and hold them for the long-pr
 
 ## Behaviour
 
-- **Status bar** — the clock (24 h), Wi-Fi signal (3 bars from RSSI, crossed out when disconnected) and battery % (amber at 20%, red at 10%, a bolt when charging over USB), next to the playing speaker.
+- **Status bar** — Wi-Fi signal (3 bars from RSSI, crossed out when disconnected), battery % (amber at 20%, red at 10%, a bolt when charging over USB) and the clock (24 h), next to the playing speaker.
 - **Honest feedback** — a press shows *Sending…*, then *Sent — waiting for Spotify…*, and only shows success once a poll confirms the change. If nothing is confirmed in 10 s it says the command didn't go through.
 - **Latest press wins** — nothing is queued; a second Play/Pause while one is pending reverses it.
 - **Polling** every 2.5 s without overlap, backing off up to 30 s when offline, honouring `Retry-After`, and stopping on revoked authorization.
