@@ -1080,6 +1080,7 @@
     $("vol-readout").textContent = v == null ? "—" : v === 0 ? "Mute" : `${v}%`;
   }
 
+  let lastListHtml = null;
   function listView(name) {
     const list = $("list");
     let title = "";
@@ -1146,7 +1147,11 @@
     $("list-title").textContent = title;
     $("list-badge").textContent = badge;
     $("view-list").classList.toggle("no-scroll", name === "coffee");
-    list.innerHTML = html;
+    // render() runs every 250 ms; rewriting identical markup would recreate the coffee link and drop its focus.
+    if (html !== lastListHtml) {
+      lastListHtml = html;
+      list.innerHTML = html;
+    }
 
     const selIndex = name === "devices" ? ui.sel.devices : name === "menu" ? ui.sel.menu : -1;
     if (selIndex >= 0) {
