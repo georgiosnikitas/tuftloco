@@ -217,6 +217,14 @@ body {
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line);
   z-index: 2;
 }
+/* Dim with an overlay, never opacity: the cover must stay opaque so the tucked-away disc can't show through. */
+.art::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--base);
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.art.dim::after { opacity: 0.45; }
 /* The outer element slides; the disc inside spins, so stopping freezes it in place. */
 .vinyl {
   position: absolute; left: 20px; top: 5px;

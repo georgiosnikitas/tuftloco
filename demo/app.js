@@ -1046,7 +1046,7 @@
       $("vinyl-label").style.backgroundImage = cover.uri;
       $("screen").style.setProperty("--amb", cover.rgb);
     }
-    $("art").style.opacity = item ? "1" : "0.55";
+    $("art").classList.toggle("dim", !item);
 
     // progress (read-only), advances between polls, clamped, frozen when paused
     const dur = item ? item.duration_ms : 0;
