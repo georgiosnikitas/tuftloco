@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuftLoco — Tufty 2350 Spotify Remote (static demo)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="rig" id="rig" aria-label="Tufty 2350 running TuftLoco">
+      <div class="rig-scale" id="rig-scale">
+        <div class="tufty">
+          <span class="screw s1"></span><span class="screw s2"></span>
+          <span class="screw s3"></span><span class="screw s4"></span>
+          <span class="lanyard"></span>
+          <div class="silk-logo" aria-hidden="true">TUFTY 2350</div>
+          <div class="silk-brand" aria-hidden="true">PIMORONI</div>
+
+          <div class="bezel">
+            <div class="screen-wrap">
+              <div class="screen" id="screen" data-theme="macchiato">
+                <div class="ambient" aria-hidden="true"></div>
+
+                <header class="hdr">
+                  <div class="brand">
+                    <svg class="logo" viewBox="0 0 16 16" aria-hidden="true">
+                      <rect x="1" y="2" width="14" height="12" rx="3" />
+                      <circle cx="8" cy="8" r="3.2" />
+                      <circle cx="8" cy="8" r="0.9" />
+                    </svg>
+                    <span>TuftLoco</span>
+                    <span class="sim-tag" id="sim-tag" hidden>SIM</span>
+                  </div>
+                  <div class="out">
+                    <span class="led" id="led" aria-hidden="true"></span>
+                    <span class="out-icon" id="out-icon" aria-hidden="true"></span>
+                    <span class="out-name" id="out-name">…</span>
+                  </div>
+                </header>
+
+                <section class="view view-now" id="view-now">
+                  <div class="stage" id="stage">
+                    <div class="vinyl" aria-hidden="true"><div class="vinyl-label" id="vinyl-label"></div></div>
+                    <div class="art" id="art" aria-hidden="true"></div>
+                    <div class="viz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    <div class="vol" id="vol">
+                      <div class="vol-track"><div class="vol-fill" id="vol-fill"></div></div>
+                      <span class="vol-readout" id="vol-readout">—</span>
+                    </div>
+                  </div>
+                  <div class="meta">
+                    <div class="title-row">
+                      <h1 class="title" id="title">Connecting…</h1>
+                      <span class="chip" id="chip"></span>
+                    </div>
+                    <p class="artist" id="artist">&nbsp;</p>
+                  </div>
+                  <div class="prog" id="prog" role="progressbar" aria-label="Track progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="prog-fill" id="prog-fill"></div>
+                  </div>
+                  <div class="times">
+                    <span id="t-el">00:00</span>
+                    <span class="fail" id="fail"></span>
+                    <span id="t-tot">00:00</span>
+                  </div>
+                </section>
+
+                <section class="view view-list" id="view-list" hidden>
+                  <div class="list-head">
+                    <span class="list-title" id="list-title"></span>
+                    <span class="badge" id="list-badge"></span>
+                  </div>
+                  <div class="list" id="list"></div>
+                  <div class="scroll-hint" aria-hidden="true">▲▼</div>
+                </section>
+
+                <footer class="keys">
+                  <div class="key" id="key-a"></div>
+                  <div class="key primary" id="key-b"></div>
+                  <div class="key" id="key-c"></div>
+                </footer>
+
+                <div class="toast" id="toast" role="status" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+
+          <button class="hw hw-up" data-btn="up" type="button" aria-label="Button Up"><span class="cap"></span><span class="tag">▲</span></button>
+          <button class="hw hw-down" data-btn="down" type="button" aria-label="Button Down"><span class="cap"></span><span class="tag">▼</span></button>
+          <button class="hw hw-a" data-btn="a" type="button" aria-label="Button A"><span class="tag">A</span><span class="cap"></span></button>
+          <button class="hw hw-b" data-btn="b" type="button" aria-label="Button B"><span class="tag">B</span><span class="cap"></span></button>
+          <button class="hw hw-c" data-btn="c" type="button" aria-label="Button C"><span class="tag">C</span><span class="cap"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="lab" aria-label="Demo lab">
+      <h2>Demo lab</h2>
+      <p class="lede">
+        A static demo with a <strong>mock Spotify</strong> — nothing leaves this page.
+        Press the Tufty's buttons (click, or hold for the long-press action) or use the keyboard.
+        Use the controls below to act as Spotify, the network or another listener.
+      </p>
+
+      <fieldset>
+        <legend>Playback scenario</legend>
+        <div class="btns">
+          <button type="button" data-scenario="normal">Playing normally</button>
+          <button type="button" data-scenario="idle">Nothing playing</button>
+          <button type="button" data-scenario="noactive">No active device</button>
+          <button type="button" data-scenario="nodevices">No devices</button>
+          <button type="button" data-scenario="restricted">Restricted speaker active</button>
+          <button type="button" data-scenario="novolume">TV active (no volume)</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Faults</legend>
+        <div class="radios">
+          <label><input type="radio" name="fault" value="none" checked /> None</label>
+          <label><input type="radio" name="fault" value="wifi" /> Wi-Fi down</label>
+          <label><input type="radio" name="fault" value="spotify" /> Spotify down (5xx)</label>
+          <label><input type="radio" name="fault" value="auth" /> Refresh token revoked</label>
+          <label><input type="radio" name="fault" value="drop" /> Commands accepted, never applied</label>
+          <label><input type="radio" name="fault" value="reject" /> Commands rejected</label>
+        </div>
+        <div class="btns"><button type="button" id="rate-limit">Rate-limit for 8 s (429)</button></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Spotify latency</legend>
+        <label class="range">
+          <input type="range" id="latency" min="100" max="3000" step="100" value="600" />
+          <output id="latency-out">600 ms</output>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Someone else, on another phone…</legend>
+        <div class="btns">
+          <button type="button" data-else="next">Skips the track</button>
+          <button type="button" data-else="toggle">Plays / pauses</button>
+          <button type="button" data-else="volume">Changes the volume</button>
+          <button type="button" data-else="transfer">Moves playback</button>
+        </div>
+      </fieldset>
+
+      <details open>
+        <summary>Buttons and keyboard</summary>
+        <table class="keymap">
+          <thead><tr><th>Tufty</th><th>Key</th><th>Now Playing</th><th>Lists</th></tr></thead>
+          <tbody>
+            <tr><td>A</td><td><kbd>A</kbd> <kbd>←</kbd></td><td>Previous · <em>hold</em>: Devices</td><td>Back</td></tr>
+            <tr><td>B</td><td><kbd>B</kbd> <kbd>Space</kbd></td><td>Play/Pause · <em>hold</em>: Menu</td><td>Select</td></tr>
+            <tr><td>C</td><td><kbd>C</kbd> <kbd>→</kbd></td><td>Next · <em>hold</em>: Mute</td><td>Screen action</td></tr>
+            <tr><td>▲ ▼</td><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Volume ±5 (hold to ramp)</td><td>Move / scroll</td></tr>
+            <tr><td>—</td><td><kbd>M</kbd> <kbd>T</kbd> <kbd>Esc</kbd></td><td colspan="2">Mute · Theme · Back</td></tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details open>
+        <summary>Mock Spotify request log</summary>
+        <ol class="log" id="log"></ol>
+      </details>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
