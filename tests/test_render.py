@@ -7,9 +7,9 @@ import fake_picovector as pv
 import pytest
 from conftest import Clock
 
+from loco import bmc, covers, engine, icons, motion, qr, render, sim, theme, tokens, upstream, view
 from loco import buttons as b
 from loco import console as c
-from loco import covers, engine, icons, motion, qr, render, sim, theme, tokens, upstream, view
 from loco import layout as L
 from loco.model import Device
 from loco.store import LATTE, MACCHIATO, Store
@@ -321,7 +321,7 @@ class TestEveryScreen:
         else:
             assert text_op(s, view.LIST_TITLES[screen_id])
         assert s.alpha == 255
-        if screen_id not in (c.NOW, c.COFFEE):
+        if screen_id != c.NOW:
             assert s.clip == FULL_SCREEN
 
     @pytest.mark.parametrize("screen_id", SCREENS)
@@ -1130,35 +1130,221 @@ class TestDiagnostics:
         assert rig.console.diag_scroll == rig.console.diag_max
 
 
-class TestCoffee:
-    def test_card_and_paragraphs(self, rig):
-        rig.console.open(c.COFFEE)
-        s = rig.frame()
-        (card,) = [op for op in s.of("blit") if op.img.width == L.QR_CARD]
-        assert (card.x, card.y) == (L.QR_CARD_X, L.COFFEE_MIDDLE - L.QR_CARD // 2)
-        lead = text_op(s, render.COFFEE_LEAD_TEXT)
-        paragraphs = [op for op in s.of("text") if op.x in (L.COFFEE_X, L.COFFEE_X + L.BOLD_SHIFT)]
-        body = [op for op in paragraphs if op.size == L.COFFEE_BODY]
-        url = [op for op in paragraphs if op.size == L.COFFEE_URL]
-        assert " ".join(op.text for op in body) == render.COFFEE_BODY_TEXT
-        assert "".join(op.text for op in url[::2]) == "buymeacoffee.com/georgiosnikitas"
-        assert all(op.pen == ui_pen(MACCHIATO, "mauve") for op in url)
-        assert lead.y < body[0].y < url[0].y
-        for op in [lead, *body, *url[::2]]:
-            assert op.x == L.COFFEE_X
-            assert right_edge(op, op.size != L.COFFEE_BODY) <= L.COFFEE_X + L.COFFEE_W + 1e-9
+BMC_YELLOW = render.rgb(theme.BMC_YELLOW)
+BUTTON_WINDOW = pv.rect(L.COFFEE_LEFT, L.COFFEE_BUTTON_Y + L.COFFEE_BUTTON_R, L.COFFEE_BUTTON_W, 16)
+BUTTON_TEXT = "buymeacoffee.com/georgiosnikitas"
+# How the fake wraps the note: one balanced paragraph per sentence.
+BODY_LINES = ["Every coffee keeps", "the music playing.", "Scan to queue one up."]
 
-    def test_body_lines_are_balanced(self, rig):
-        rig.console.open(c.COFFEE)
-        s = rig.frame()
-        body = [op.text for op in s.of("text") if op.size == L.COFFEE_BODY and op.x == L.COFFEE_X]
-        assert body == ["Scan with your phone", "to buy me a coffee."]
+
+def coffee(rig, name=MACCHIATO):
+    rig.console.theme = name
+    rig.console.open(c.COFFEE)
+    return rig.frame()
+
+
+def blit_of(screen, img):
+    (op,) = [op for op in screen.of("blit") if op.img is img]
+    return op
+
+
+def logo_ops(rig, screen, box):
+    """The ``(coffee, cup)`` ops of the logo fitted to ``box``."""
+    scale = L.fit_box(bmc.VIEW, box)[0]
+    coffee_shape, cup_shape = rig.renderer.icons[("bmc", scale)]
+    (coffee_op,) = [op for op in screen.of("shape") if op.shape is coffee_shape]
+    (cup_op,) = [op for op in screen.of("shape") if op.shape is cup_shape]
+    return coffee_op, cup_op
+
+
+def inside(point, path):
+    """Whether ``point`` is inside the closed polygon ``path`` (even-odd)."""
+    x, y = point
+    hit = False
+    for (x0, y0), (x1, y1) in zip(path, path[1:] + path[:1], strict=True):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            hit = not hit
+    return hit
+
+
+def signed_area(path):
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(path, path[1:] + path[:1], strict=True)) / 2
+
+
+class TestCoffee:
+    def test_card_sits_in_a_yellow_ring_over_a_yellow_glow(self, rig):
+        s = coffee(rig)
+        card = blit_of(s, rig.renderer.qr)
+        assert (card.x, card.y) == (L.QR_CARD_X, L.QR_CARD_Y) == (15, 55)
+        (ring,) = rrects(s, L.QR_CARD + 4, L.QR_CARD + 4)
+        assert ring.shape.args == (13, 53, 111, 111, 12)
+        assert ring.pen == BMC_YELLOW
+        img, pad = rig.renderer.shadows["qr-glow"]
+        glow = blit_of(s, img)
+        assert (glow.x, glow.y) == (15 - pad, 55 + L.QR_GLOW_Y - pad)
+        (op,) = img.of("shape")
+        assert op.pen == render.with_alpha(theme.BMC_YELLOW, render.QR_GLOW)
+        assert op.shape.args == (pad, pad, L.QR_CARD, L.QR_CARD, L.QR_RADIUS)
+        assert [op.radius for op in img.of("blur")] == [L.shadow_blur(L.QR_GLOW_BLUR)]
+        # CSS paints the glow under the ring, and the ring under the card.
+        assert index(s, glow) < index(s, ring) < index(s, card)
+
+    @pytest.mark.parametrize("name", [MACCHIATO, LATTE])
+    def test_logo_is_the_themes_text_colour_filled_with_yellow_coffee(self, rig, name):
+        s = coffee(rig, name)
+        coffee_op, cup_op = logo_ops(rig, s, L.BMC_LOGO)
+        assert cup_op.pen == ui_pen(name, "text")
+        assert coffee_op.pen == BMC_YELLOW
+        assert index(s, coffee_op) < index(s, cup_op)
+        # The cup's hole is a second contour of the same shape, so it stays open.
+        assert len(cup_op.shape.paths) == len(bmc.CUP) == 2
+        assert len(coffee_op.shape.paths) == len(bmc.COFFEE) == 1
+
+    def test_logo_fits_its_box_centred_above_the_note(self, rig):
+        s = coffee(rig)
+        coffee_op, cup_op = logo_ops(rig, s, L.BMC_LOGO)
+        logo_top = L.coffee_tops(len(BODY_LINES))[0]
+        left = L.COFFEE_CENTRE - L.BMC_LOGO[0] / 2
+        for op in (coffee_op, cup_op):
+            x, y = op.transform.apply(0, 0)
+            assert (x, y) == pytest.approx((left + 0.1, logo_top))
+            for path in op.shape.paths:
+                for px, py in path:
+                    assert left <= x + px <= left + L.BMC_LOGO[0]
+                    assert logo_top <= y + py <= logo_top + L.BMC_LOGO[1]
+        scale = L.fit_box(bmc.VIEW, L.BMC_LOGO)[0]
+        assert cup_op.transform.apply(bmc.VIEW[0] * scale / 2, 0)[0] == pytest.approx(L.COFFEE_CENTRE)
+
+    def test_logo_glows_yellow_two_pixels_down(self, rig):
+        s = coffee(rig)
+        scale, dx, dy = L.fit_box(bmc.VIEW, L.BMC_LOGO)
+        img, pad = rig.renderer.shadows[("bmc-glow", scale)]
+        glow = blit_of(s, img)
+        x = L.COFFEE_CENTRE - L.BMC_LOGO[0] / 2 + dx
+        y = L.coffee_tops(len(BODY_LINES))[0] + dy + L.BMC_GLOW_Y
+        assert (glow.x, glow.y) == (int(x) - pad, int(y) - pad)
+        assert index(s, glow) < index(s, logo_ops(rig, s, L.BMC_LOGO)[0])
+        shapes = img.of("shape")
+        assert [op.shape for op in shapes] == list(rig.renderer.icons[("bmc", scale)])
+        assert {op.pen for op in shapes} == {render.with_alpha(theme.BMC_YELLOW, render.BMC_GLOW)}
+        assert all(op.transform.apply(0, 0) == (pad, pad) for op in shapes)
+        assert [op.radius for op in img.of("blur")] == [L.shadow_blur(L.BMC_GLOW_BLUR)]
+        assert (img.width, img.height) == (int(35 * scale) + 2 * pad, int(50 * scale) + 2 * pad)
+
+    @pytest.mark.parametrize("name", [MACCHIATO, LATTE])
+    def test_lead_and_body_are_centred_in_the_column_under_the_logo(self, rig, name):
+        s = coffee(rig, name)
+        _, lead_top, body_top = L.coffee_tops(len(BODY_LINES))
+        lead = s.text_ops(render.COFFEE_LEAD_TEXT)
+        assert [op.x for op in lead] == [
+            L.COFFEE_CENTRE - width(render.COFFEE_LEAD_TEXT, L.COFFEE_LEAD, True) / 2 + shift
+            for shift in (0, L.BOLD_SHIFT)
+        ]
+        assert lead[0].y == pytest.approx(L.text_top(L.line_middle(lead_top, L.COFFEE_LEAD, L.COFFEE_LINE), 13))
+        assert {op.pen for op in lead} == {ui_pen(name, "text")}
+        body = [op for op in s.of("text") if op.size == L.COFFEE_BODY and L.LIST_Y < op.y < L.COFFEE_BUTTON_Y]
+        assert [op.text for op in body] == BODY_LINES
+        for i, op in enumerate(body):
+            assert op.pen == ui_pen(name, "subtext0")
+            assert op.x + width(op.text, op.size) / 2 == pytest.approx(L.COFFEE_CENTRE)
+            assert op.x >= L.COFFEE_X
+            assert right_edge(op) <= L.COFFEE_RIGHT
+            middle = L.line_middle(body_top + i * L.COFFEE_BODY * L.COFFEE_LINE, L.COFFEE_BODY, L.COFFEE_LINE)
+            assert op.y == pytest.approx(L.text_top(middle, L.COFFEE_BODY))
+
+    def test_each_sentence_starts_a_line_and_is_balanced(self, rig):
+        s = coffee(rig)
+        body = [op.text for op in s.of("text") if op.size == L.COFFEE_BODY and op.pen == ui_pen(MACCHIATO, "subtext0")]
+        assert body == BODY_LINES
+
+    def test_button_is_yellow_with_a_glow(self, rig):
+        s = coffee(rig)
+        (fill,) = rrects(s, L.COFFEE_BUTTON_W, L.COFFEE_BUTTON_H, L.COFFEE_BUTTON_Y)
+        assert fill.shape.args == (14, 172, 292, 25, 9)
+        assert fill.pen == BMC_YELLOW
+        assert fill.shape.stroke_args is None
+        img, pad = rig.renderer.shadows["button-glow"]
+        glow = blit_of(s, img)
+        assert (glow.x, glow.y) == (14 - pad, 172 + L.BUTTON_GLOW_Y - pad)
+        (op,) = img.of("shape")
+        assert op.pen == render.with_alpha(theme.BMC_YELLOW, render.BUTTON_GLOW)
+        assert op.shape.args == (pad, pad, 292, 25, 9)
+        assert index(s, glow) < index(s, fill)
+
+    def test_button_band_is_its_bottom_edge_and_nothing_else(self, rig):
+        s = coffee(rig)
+        (band,) = [op for op in s.of("shape") if op.pen == render.BMC_BAND]
+        assert band.pen == render.with_alpha(theme.BMC_INK, render.BUTTON_BAND)
+        assert band.clip == BUTTON_WINDOW
+        outline, lifted = (list(path) for path in band.shape.paths)
+        assert lifted == [(x, y - L.COFFEE_BUTTON_BAND) for x, y in reversed(outline)]
+        # Wound against each other, so non-zero fills it as even-odd does.
+        assert signed_area(outline) * signed_area(lifted) < 0
+        filled = set()
+        for py in range(168, 198):
+            for px in range(14, 306):
+                point = (px + 0.5, py + 0.5)
+                in_button, in_lifted = inside(point, outline), inside(point, lifted)
+                in_window = 181 <= py < 197
+                if in_button != in_lifted:
+                    # The band, all in the window; the copy's spill, all out of it.
+                    assert in_window == in_button, point
+                if in_window and in_button != in_lifted:
+                    filled.add((px, py))
+        assert min(py for _, py in filled) >= L.COFFEE_BUTTON_Y + L.COFFEE_BUTTON_H - L.COFFEE_BUTTON_R
+        assert {(px, 196) for px in range(23, 297)} <= filled
+        assert {(px, 194) for px in range(23, 297)}.isdisjoint(filled)
+        assert s.clip == FULL_SCREEN
+        later = s.ops[index(s, band) + 1 :]
+        assert later
+        assert all(op.clip == FULL_SCREEN for op in later)
+
+    def test_button_has_the_ink_cup_and_the_link_centred_together(self, rig):
+        s = coffee(rig)
+        text = s.text_ops(BUTTON_TEXT)
+        assert [op.x - text[0].x for op in text] == pytest.approx([0, L.BOLD_SHIFT])
+        assert {op.pen for op in text} == {render.BMC_INK}
+        assert text[0].size == L.COFFEE_BUTTON_SIZE
+        assert text[0].y == L.text_top(172 + 25 / 2, 11)
+        text_w = width(BUTTON_TEXT, 11, True)
+        logo_x, text_x = L.coffee_button(text_w)
+        assert text[0].x == text_x
+        assert (logo_x + text_x + text_w) / 2 == pytest.approx(160)
+        coffee_op, cup_op = logo_ops(rig, s, L.BUTTON_LOGO)
+        assert (cup_op.pen, coffee_op.pen) == (render.BMC_INK, render.BMC_WHITE)
+        scale, dx, dy = L.fit_box(bmc.VIEW, L.BUTTON_LOGO)
+        for op in (coffee_op, cup_op):
+            assert op.transform.apply(0, 0) == pytest.approx((logo_x + dx, 172 + (25 - 15.5) / 2 + dy))
+        (band,) = [op for op in s.of("shape") if op.pen == render.BMC_BAND]
+        assert index(s, band) < index(s, coffee_op) < index(s, cup_op) < index(s, text[0])
+
+    def test_long_link_is_cut_to_the_buttons_room(self, rig, monkeypatch):
+        monkeypatch.setattr(render, "COFFEE_URL_TEXT", "x" * 60)
+        s = coffee(rig)
+        (op, _) = [op for op in s.of("text") if op.pen == render.BMC_INK]
+        assert op.text.endswith("...")
+        assert width(op.text, 11, True) <= L.COFFEE_BUTTON_ROOM
+        assert op.x >= L.COFFEE_LEFT + L.COFFEE_BUTTON_R + L.BUTTON_LOGO[0] + L.BUTTON_GAP
 
     def test_no_scroll_hint_or_list_clip(self, rig):
-        rig.console.open(c.COFFEE)
-        s = rig.frame()
+        s = coffee(rig)
         assert [op for op in s.shapes("custom") if op.shape.args[0][0] == pytest.approx(312.4)] == []
         assert all(op.clip != LIST_WINDOW for op in s.ops)
+
+    def test_glows_and_logos_are_made_once_and_again_after_memory_runs_out(self, rig):
+        coffee(rig)
+        renderer = rig.renderer
+        made = list(pv.image.created)
+        shapes = dict(renderer.icons)
+        for _ in range(2):
+            rig.frame()
+        assert pv.image.created == made
+        assert all(renderer.icons[key] is value for key, value in shapes.items())
+        renderer.drop_caches()
+        s = rig.frame()
+        assert len(pv.image.created) > len(made)
+        assert renderer.shadows["qr-glow"] is not None
+        assert logo_ops(rig, s, L.BMC_LOGO)[1].shape is not shapes[("bmc", 0.68)][1]
 
     def test_qr_card_is_drawn_once(self, rig):
         rig.console.open(c.COFFEE)
@@ -1174,7 +1360,9 @@ class TestCoffee:
             assert x + w <= at + qr.SIZE * L.QR_MODULE
             assert at <= y
             assert y + h <= at + qr.SIZE * L.QR_MODULE
-        assert card.of("shape")[0].pen == render.rgb(render.WHITE)
+        (corners,) = card.of("shape")
+        assert corners.pen == render.rgb(render.WHITE)
+        assert corners.shape.args == (0, 0, L.QR_CARD, L.QR_CARD, L.QR_RADIUS)
 
 
 # -- the toast
@@ -1471,6 +1659,11 @@ class TestHelpers:
             assert op.shape.args == (pad + 20, pad + 20, 20)
         else:
             assert op.shape.args == (pad, pad, 40, 40, 6)
+
+    def test_shadow_takes_a_tone(self):
+        img, _ = render.shadow(40, 20, 6, 10, 56, tone=theme.BMC_YELLOW)
+        (op,) = img.of("shape")
+        assert op.pen == render.with_alpha(theme.BMC_YELLOW, 56)
 
     @pytest.mark.parametrize(
         ("part", "kind", "flags"),

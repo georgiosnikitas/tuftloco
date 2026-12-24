@@ -345,31 +345,76 @@ def diag_height(banner_lines, log_lines):
     return banner + readings_height() + BLOCK_MARGIN + 2 * BLOCK_PAD_Y + log_lines * LOG_LINE
 
 
-# The coffee screen: the QR card beside three paragraphs, centred together.
-COFFEE_MIDDLE = 126
-QR_CARD = 118
-QR_CARD_X = 14
+# The coffee screen, inside the list's padding (4 6 9): the QR card beside
+# the cup and a note, centred together above a button in Buy Me a Coffee's
+# own colours.
+COFFEE_LEFT = LIST_X + 6
+COFFEE_RIGHT = LIST_X + LIST_W - 6
+COFFEE_BUTTON_W = COFFEE_RIGHT - COFFEE_LEFT
+COFFEE_BUTTON_H = 25
+COFFEE_BUTTON_Y = LIST_Y + LIST_H - 9 - COFFEE_BUTTON_H
+COFFEE_BUTTON_R = 9
+COFFEE_BUTTON_SIZE = 11
+# CSS's inset 0 -2px 0: a band this tall along the button's bottom.
+COFFEE_BUTTON_BAND = 2
+COFFEE_MIDDLE = (LIST_Y + 4 + COFFEE_BUTTON_Y - 9) / 2
+# The card is a pixel wider than the demo's 106 px, and starts a pixel
+# inside its 2 px inset, so the code has 10 px of white on every side and
+# its modules stay on whole pixels.
+QR_CARD = 107
+QR_CARD_X = COFFEE_LEFT + 1
+QR_CARD_Y = COFFEE_MIDDLE - QR_CARD / 2
+QR_RADIUS = 10
+QR_RING = 2
 QR_MODULE = 3
-COFFEE_X = QR_CARD_X + QR_CARD + 12
-COFFEE_W = W - PAD - 6 - COFFEE_X
+COFFEE_X = QR_CARD_X + QR_CARD + 14
+COFFEE_W = COFFEE_RIGHT - COFFEE_X
+COFFEE_CENTRE = COFFEE_X + COFFEE_W / 2
 COFFEE_LEAD = 13
 COFFEE_BODY = 11
-COFFEE_URL = 10
 COFFEE_LINE = 1.35
-COFFEE_URL_LINE = 1.3
-COFFEE_GAP = 6
+COFFEE_LEAD_GAP = 3
+# The logos' boxes, width by height; the cup keeps its proportions inside.
+BMC_LOGO = (24, 34)
+BMC_LOGO_GAP = 7
+BUTTON_LOGO = (11, 15.5)
+BUTTON_GAP = 6
+# Room for the button's text: its width less the corners and the logo.
+COFFEE_BUTTON_ROOM = COFFEE_BUTTON_W - 2 * COFFEE_BUTTON_R - BUTTON_LOGO[0] - BUTTON_GAP
+# The shadows' CSS blurs. CSS's drop-shadow() takes its blur as a sigma,
+# twice a box-shadow's, so the logo's 6 px is a box-shadow's 12.
+QR_GLOW_BLUR = 18
+QR_GLOW_Y = 6
+BMC_GLOW_BLUR = 12
+BMC_GLOW_Y = 2
+BUTTON_GLOW_BLUR = 10
+BUTTON_GLOW_Y = 3
 
 
-def coffee_tops(body_lines, url_lines):
-    """The line-box tops of the lead, the body and the URL: the paragraphs
-    (each with its 6 px bottom margin) centred on the QR card."""
+def coffee_tops(body_lines):
+    """The tops of the logo, the lead and the body's first line box: the
+    three stacked with their margins and centred, together, on the card."""
     lead_h = COFFEE_LEAD * COFFEE_LINE
     body_h = body_lines * COFFEE_BODY * COFFEE_LINE
-    url_h = url_lines * COFFEE_URL * COFFEE_URL_LINE
-    total = lead_h + body_h + url_h + 3 * COFFEE_GAP
-    lead = COFFEE_MIDDLE - total / 2
-    body = lead + lead_h + COFFEE_GAP
-    return lead, body, body + body_h + COFFEE_GAP
+    total = BMC_LOGO[1] + BMC_LOGO_GAP + lead_h + COFFEE_LEAD_GAP + body_h
+    logo = COFFEE_MIDDLE - total / 2
+    lead = logo + BMC_LOGO[1] + BMC_LOGO_GAP
+    return logo, lead, lead + lead_h + COFFEE_LEAD_GAP
+
+
+def coffee_button(text_w):
+    """Where the button's logo box and its text start: centred together,
+    a gap apart."""
+    x = COFFEE_LEFT + (COFFEE_BUTTON_W - (BUTTON_LOGO[0] + BUTTON_GAP + text_w)) / 2
+    return x, x + BUTTON_LOGO[0] + BUTTON_GAP
+
+
+def fit_box(view, box):
+    """How a ``view`` (width, height) picture fits a ``box``, as SVG's
+    default ``xMidYMid meet`` fits it: whole and centred. Returns
+    ``(scale, dx, dy)``, the offsets from the box's corner."""
+    scale = min(box[0] / view[0], box[1] / view[1])
+    return scale, (box[0] - view[0] * scale) / 2, (box[1] - view[1] * scale) / 2
 
 
 def qr_offset(size, module=QR_MODULE, card=QR_CARD):

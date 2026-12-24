@@ -148,15 +148,18 @@ class brush:
 
 
 class Shape:
-    def __init__(self, kind, args, stroke=None):
+    def __init__(self, kind, args, stroke=None, paths=None):
         self.kind = kind
         self.args = args
+        # A custom shape's contours, each a tuple of (x, y); its args are
+        # all their points in one run.
+        self.paths = paths
         # (width, flags) for an outline, None for a filled shape.
         self.stroke_args = stroke
         self.transform = None
 
     def stroke(self, width, flags):
-        return Shape(self.kind, self.args, (width, flags))
+        return Shape(self.kind, self.args, (width, flags), self.paths)
 
     def __repr__(self):
         return "Shape(%s, %r, %r)" % (self.kind, self.args, self.stroke_args)
@@ -182,8 +185,17 @@ class shape:
         return Shape("circle", (centre.x, centre.y, r))
 
     @staticmethod
-    def custom(pts):
-        return Shape("custom", tuple((p.x, p.y) for p in pts))
+    def custom(*paths):
+        """One shape of one or more contours. The firmware takes each as a
+        list of vec2 (or a float array, which the app never uses) and
+        rejects a tuple or an iterator, so this does too."""
+        if not paths:
+            raise TypeError("custom() needs at least one path")
+        for path in paths:
+            if not isinstance(path, list) or not all(isinstance(p, vec2) for p in path):
+                raise TypeError("custom() paths must be lists of vec2")
+        contours = tuple(tuple((p.x, p.y) for p in path) for path in paths)
+        return Shape("custom", tuple(p for path in contours for p in path), paths=contours)
 
     @staticmethod
     def arc(centre, r_in, r_out, start, end):

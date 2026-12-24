@@ -120,6 +120,10 @@ GROOVE_DARK = hex_rgb("#121218")
 GROOVE_LIGHT = hex_rgb("#1f1f27")
 SPINDLE = hex_rgb("#0c0c10")
 
+# Buy Me a Coffee's own colours, also the same in both themes.
+BMC_YELLOW = hex_rgb("#ffdd00")
+BMC_INK = hex_rgb("#0d0c22")
+
 # Toast backgrounds by tone.
 TONES = {"neutral": "mauve", "success": "green", "pending": "peach", "error": "red"}
 

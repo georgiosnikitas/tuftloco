@@ -48,7 +48,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 - **Themes:** [Catppuccin](https://catppuccin.com) Macchiato (dark) or Latte (light), remembered across restarts.
 - **Diagnostics:** mode, connection status, Wi-Fi dBm, battery, clock source, last and next poll, pending commands, the last error and a scrolling log.
 - **Simulator:** a built-in fake Spotify account, so you can try every screen without an account or network.
-- **Buy me a coffee:** a QR code for [buymeacoffee.com/georgiosnikitas](https://buymeacoffee.com/georgiosnikitas).
+- **Buy me a coffee:** a QR code for [buymeacoffee.com/georgiosnikitas](https://buymeacoffee.com/georgiosnikitas) beside the Buy Me a Coffee cup and a short note, above a button in Buy Me a Coffee's yellow.
 
 ## Requirements
 
@@ -196,6 +196,7 @@ Keys:
 | [`tuftloco/loco/`](tuftloco/loco/) | The app itself: plain MicroPython that also runs on CPython. |
 | [`tools/auth_helper.py`](tools/auth_helper.py) | Spotify authorization (PKCE) into `secrets.py`. |
 | [`tools/make_roots.py`](tools/make_roots.py) | Regenerates the pinned TLS roots. |
+| [`tools/make_bmc.py`](tools/make_bmc.py) | Regenerates the Buy Me a Coffee cup from the demo. |
 | [`tests/`](tests/) | pytest unit tests, one file per module. |
 | [`demo/`](demo/) | The browser demo. |
 | [`promo/`](promo/) | The photo and video above. |
@@ -255,6 +256,16 @@ The script pins these roots:
 
 [`tests/test_roots.py`](tests/test_roots.py) checks the result.
 
+### The Buy Me a Coffee cup
+
+The badge draws the cup from polygons in [`bmc.py`](tuftloco/loco/bmc.py), made from the SVG paths in the demo. If the demo's logo changes, regenerate them:
+
+```sh
+python3 tools/make_bmc.py
+```
+
+The script flattens the curves to within 0.03 of a unit and drops the specks too small to see. It saves the points as whole numbers, so the badge does no curve maths. [`tests/test_make_bmc.py`](tests/test_make_bmc.py) fails if `bmc.py` no longer matches the demo.
+
 ## Acknowledgements
 
 - [picoloco](https://github.com/georgiosnikitas/picoloco), which TuftLoco's features are based on.
@@ -262,7 +273,7 @@ The script pins these roots:
 - [Catppuccin](https://catppuccin.com) for the Macchiato and Latte palettes.
 - [Mona Sans](https://github.com/github/mona-sans), the firmware's typeface.
 
-TuftLoco is not affiliated with or endorsed by Spotify or Pimoroni. Spotify is a trademark of Spotify AB.
+TuftLoco is not affiliated with or endorsed by Spotify, Pimoroni or Buy Me a Coffee. Spotify is a trademark of Spotify AB.
 
 ## License
 

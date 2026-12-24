@@ -13,9 +13,9 @@ import math
 
 from picovector import brush, color, image, mat3, rect, shape, vec2
 
+from loco import bmc, covers, icons, motion, qr, theme, typeset, view
 from loco import buttons as b
 from loco import console as c
-from loco import covers, icons, motion, qr, theme, typeset, view
 from loco import layout as L
 
 CACHE_LIMIT = 400
@@ -41,6 +41,12 @@ ART_DIM = 0.45
 LABEL_RING = 128
 ACTIVE_ROW = 56
 BANNER = 46
+# The coffee screen's glows, in Buy Me a Coffee's yellow, and the button's
+# inset band in its ink.
+QR_GLOW = 56
+BMC_GLOW = 77
+BUTTON_GLOW = 51
+BUTTON_BAND = 36
 
 ART_DIM_MS = 300
 VOLUME_MS = 120
@@ -62,7 +68,8 @@ ACCENT_SAMPLES = 5
 
 TOAST_ROOM = 300 - 18
 COFFEE_LEAD_TEXT = "Enjoying TuftLoco?"
-COFFEE_BODY_TEXT = "Scan with your phone to buy me a coffee."
+# Each sentence starts a line of its own.
+COFFEE_BODY_TEXT = ("Every coffee keeps the music playing.", "Scan to queue one up.")
 COFFEE_URL_TEXT = qr.URL[len("https://") :]
 
 # The disc's sheen: white highlights at a quarter and three quarters round.
@@ -87,6 +94,13 @@ def with_alpha(values, alpha):
     return color.rgb(values[0], values[1], values[2], alpha)
 
 
+# Buy Me a Coffee's pens, the same in either theme.
+BMC_YELLOW = rgb(theme.BMC_YELLOW)
+BMC_INK = rgb(theme.BMC_INK)
+BMC_BAND = with_alpha(theme.BMC_INK, BUTTON_BAND)
+BMC_WHITE = rgb(WHITE)
+
+
 def points(pairs, scale=1, dx=0, dy=0):
     return [vec2(x * scale + dx, y * scale + dy) for x, y in pairs]
 
@@ -107,6 +121,17 @@ def part_shape(part, scale, stroke):
 
 def icon_shapes(parts, scale, stroke):
     return [part_shape(part, scale, stroke) for part in parts]
+
+
+def bmc_shape(polygons, scale):
+    """One drawing of ``bmc``'s at ``scale``: its outline and its holes in
+    a single shape, so the holes stay open."""
+    k = scale / bmc.UNIT
+    paths = []
+    for text in polygons:
+        values = text.split()
+        paths.append([vec2(int(values[i]) * k, int(values[i + 1]) * k) for i in range(0, len(values), 2)])
+    return shape.custom(*paths)
 
 
 def paint_cover(target, design, palette, size):
@@ -182,12 +207,12 @@ def blurred(w, h, paint, css_blur):
     return img, pad
 
 
-def shadow(w, h, radius, css_blur, alpha, circle=False):
+def shadow(w, h, radius, css_blur, alpha, circle=False, tone=BLACK):
     """A CSS box-shadow of a ``w`` x ``h`` rounded rectangle (or a circle),
-    black at ``alpha``; returns ``(img, pad)``."""
+    ``tone`` (black unless given) at ``alpha``; returns ``(img, pad)``."""
 
     def paint(img, pad):
-        img.pen = color.rgb(0, 0, 0, alpha)
+        img.pen = with_alpha(tone, alpha)
         if circle:
             img.shape(shape.circle(vec2(pad + w / 2, pad + h / 2), w / 2))
         else:
@@ -371,11 +396,11 @@ class Renderer:
         self.screen.pen = pen
         self.screen.shape(shapes)
 
-    def shadow(self, key, w, h, radius, css_blur, alpha, circle=False):
+    def shadow(self, key, w, h, radius, css_blur, alpha, circle=False, tone=BLACK):
         """A cached ``shadow``."""
         cached = self.shadows.get(key)
         if cached is None:
-            cached = shadow(w, h, radius, css_blur, alpha, circle)
+            cached = shadow(w, h, radius, css_blur, alpha, circle, tone)
             self.shadows[key] = cached
         return cached
 
@@ -437,7 +462,7 @@ class Renderer:
             img = image(L.QR_CARD, L.QR_CARD)
             img.antialias = image.X4
             img.pen = rgb(WHITE)
-            img.shape(shape.rounded_rectangle(0, 0, L.QR_CARD, L.QR_CARD, 8))
+            img.shape(shape.rounded_rectangle(0, 0, L.QR_CARD, L.QR_CARD, L.QR_RADIUS))
             img.antialias = image.OFF
             img.pen = rgb(BLACK)
             at = L.qr_offset(qr.SIZE)
@@ -445,6 +470,56 @@ class Renderer:
                 img.rectangle(at + x * L.QR_MODULE, at + y * L.QR_MODULE, run * L.QR_MODULE, L.QR_MODULE)
             self.qr = img
         return self.qr
+
+    def bmc_shapes(self, scale):
+        """The Buy Me a Coffee logo's ``(coffee, cup)`` shapes at ``scale``,
+        made once."""
+        key = ("bmc", scale)
+        shapes = self.icons.get(key)
+        if shapes is None:
+            shapes = (bmc_shape(bmc.COFFEE, scale), bmc_shape(bmc.CUP, scale))
+            self.icons[key] = shapes
+        return shapes
+
+    def paint_bmc(self, x, y, scale, cup, coffee, target=None):
+        """The logo at ``scale`` from ``(x, y)``, its cup in the ``cup`` pen
+        and its coffee in ``coffee``. The two never overlap, so one
+        translucent pen for both still gives an even silhouette."""
+        target = self.screen if target is None else target
+        moved = mat3().translate(vec2(x, y))
+        coffee_shape, cup_shape = self.bmc_shapes(scale)
+        for s, pen in ((coffee_shape, coffee), (cup_shape, cup)):
+            s.transform = moved
+            target.pen = pen
+            target.shape(s)
+
+    def bmc_glow(self, scale):
+        """The big logo's glow (CSS: drop-shadow 0 2px 6px), cached."""
+        key = ("bmc-glow", scale)
+        cached = self.shadows.get(key)
+        if cached is None:
+            pen = with_alpha(theme.BMC_YELLOW, BMC_GLOW)
+
+            def paint(img, pad):
+                self.paint_bmc(pad, pad, scale, pen, pen, img)
+
+            cached = blurred(bmc.VIEW[0] * scale, bmc.VIEW[1] * scale, paint, L.BMC_GLOW_BLUR)
+            self.shadows[key] = cached
+        return cached
+
+    def button_band(self):
+        """The button's inset band (CSS: inset 0 -2px 0), the button less
+        itself moved up: its copy is wound the other way, so the shape is
+        the same under either fill rule. What the copy adds above the
+        button's top is for the caller to clip away."""
+        cached = self.icons.get("bmc-band")
+        if cached is None:
+            box = (L.COFFEE_LEFT, L.COFFEE_BUTTON_Y, L.COFFEE_BUTTON_W, L.COFFEE_BUTTON_H, L.COFFEE_BUTTON_R)
+            outline = icons.rounded_rect_outline(*box)
+            lifted = [(x, y - L.COFFEE_BUTTON_BAND) for x, y in reversed(outline)]
+            cached = shape.custom(points(outline), points(lifted))
+            self.icons["bmc-band"] = cached
+        return cached
 
     # -- the frame
 
@@ -1014,31 +1089,59 @@ class Renderer:
 
     def paint_coffee(self):
         s = self.screen
-        pens = self.pens
-        top = L.COFFEE_MIDDLE - L.QR_CARD // 2
-        s.blit(self.qr_card(), vec2(L.QR_CARD_X, top))
-        s.pen = pens["line"]
-        s.shape(shape.rounded_rectangle(L.QR_CARD_X, top, L.QR_CARD, L.QR_CARD, 8).stroke(1, OUTER))
-        body = self.wrap(COFFEE_BODY_TEXT, L.COFFEE_BODY, L.COFFEE_W, balanced=True)
-        url = self.wrap(COFFEE_URL_TEXT, L.COFFEE_URL, L.COFFEE_W, True, True)
-        lead_top, body_top, url_top = L.coffee_tops(len(body), len(url))
-        x = L.COFFEE_X
-        self.text(
-            COFFEE_LEAD_TEXT,
-            x,
-            L.line_middle(lead_top, L.COFFEE_LEAD, L.COFFEE_LINE),
-            L.COFFEE_LEAD,
-            pens["text"],
-            True,
+        x, y = L.QR_CARD_X, L.QR_CARD_Y
+        # CSS paints the last box-shadow lowest: the glow, then the ring.
+        glow = self.shadow("qr-glow", L.QR_CARD, L.QR_CARD, L.QR_RADIUS, L.QR_GLOW_BLUR, QR_GLOW, tone=theme.BMC_YELLOW)
+        self.blit_shadow(glow, x, y + L.QR_GLOW_Y)
+        ring = L.QR_RING
+        s.pen = BMC_YELLOW
+        s.shape(
+            shape.rounded_rectangle(x - ring, y - ring, L.QR_CARD + 2 * ring, L.QR_CARD + 2 * ring, L.QR_RADIUS + ring)
         )
+        s.blit(self.qr_card(), vec2(x, y))
+
+        body = [
+            line
+            for sentence in COFFEE_BODY_TEXT
+            for line in self.wrap(sentence, L.COFFEE_BODY, L.COFFEE_W, balanced=True)
+        ]
+        logo_top, lead_top, body_top = L.coffee_tops(len(body))
+        scale, dx, dy = L.fit_box(bmc.VIEW, L.BMC_LOGO)
+        logo_x = L.COFFEE_CENTRE - L.BMC_LOGO[0] / 2 + dx
+        logo_y = logo_top + dy
+        self.blit_shadow(self.bmc_glow(scale), logo_x, logo_y + L.BMC_GLOW_Y)
+        self.paint_bmc(logo_x, logo_y, scale, self.pens["text"], BMC_YELLOW)
+        lead_middle = L.line_middle(lead_top, L.COFFEE_LEAD, L.COFFEE_LINE)
+        self.coffee_line(COFFEE_LEAD_TEXT, lead_middle, L.COFFEE_LEAD, "text", True)
         line_h = L.COFFEE_BODY * L.COFFEE_LINE
         for i, line in enumerate(body):
             middle = L.line_middle(body_top + i * line_h, L.COFFEE_BODY, L.COFFEE_LINE)
-            self.text(line, x, middle, L.COFFEE_BODY, pens["subtext0"])
-        line_h = L.COFFEE_URL * L.COFFEE_URL_LINE
-        for i, line in enumerate(url):
-            middle = L.line_middle(url_top + i * line_h, L.COFFEE_URL, L.COFFEE_URL_LINE)
-            self.text(line, x, middle, L.COFFEE_URL, pens["mauve"], True)
+            self.coffee_line(line, middle, L.COFFEE_BODY, "subtext0")
+        self.paint_coffee_button()
+
+    def coffee_line(self, text, middle, size, colour, bold=False):
+        """A line of the note beside the card, centred in its column."""
+        x = L.COFFEE_CENTRE - self.width(text, size, bold) / 2
+        self.text(text, x, middle, size, self.pens[colour], bold)
+
+    def paint_coffee_button(self):
+        s = self.screen
+        x, y = L.COFFEE_LEFT, L.COFFEE_BUTTON_Y
+        w, h, r = L.COFFEE_BUTTON_W, L.COFFEE_BUTTON_H, L.COFFEE_BUTTON_R
+        glow = self.shadow("button-glow", w, h, r, L.BUTTON_GLOW_BLUR, BUTTON_GLOW, tone=theme.BMC_YELLOW)
+        self.blit_shadow(glow, x, y + L.BUTTON_GLOW_Y)
+        s.pen = BMC_YELLOW
+        s.shape(shape.rounded_rectangle(x, y, w, h, r))
+        # Below the top corners the band is all there is of its shape.
+        s.clip = rect(x, y + r, w, h - r)
+        s.pen = BMC_BAND
+        s.shape(self.button_band())
+        s.clip = rect(0, 0, L.W, L.H)
+        text = self.fit(COFFEE_URL_TEXT, L.COFFEE_BUTTON_SIZE, L.COFFEE_BUTTON_ROOM, True)
+        logo_x, text_x = L.coffee_button(self.width(text, L.COFFEE_BUTTON_SIZE, True))
+        scale, dx, dy = L.fit_box(bmc.VIEW, L.BUTTON_LOGO)
+        self.paint_bmc(logo_x + dx, y + (h - L.BUTTON_LOGO[1]) / 2 + dy, scale, BMC_INK, BMC_WHITE)
+        self.text(text, text_x, y + h / 2, L.COFFEE_BUTTON_SIZE, BMC_INK, True)
 
     # -- the toast
 

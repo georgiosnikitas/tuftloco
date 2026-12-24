@@ -344,16 +344,69 @@ class TestDiagnostics:
 
 
 class TestCoffee:
-    @pytest.mark.parametrize(("body", "url"), [(1, 1), (3, 1), (4, 2), (6, 3)])
-    def test_paragraphs_are_centred_on_the_qr_card(self, body, url):
-        lead, body_top, url_top = layout.coffee_tops(body, url)
-        bottom = url_top + url * layout.COFFEE_URL * layout.COFFEE_URL_LINE + layout.COFFEE_GAP
-        assert (lead + bottom) / 2 == pytest.approx(layout.COFFEE_MIDDLE)
+    @pytest.mark.parametrize("body", [1, 2, 3, 5])
+    def test_logo_lead_and_body_are_centred_together_on_the_card(self, body):
+        logo, lead, body_top = layout.coffee_tops(body)
+        bottom = body_top + body * layout.COFFEE_BODY * layout.COFFEE_LINE
+        assert (logo + bottom) / 2 == pytest.approx(layout.QR_CARD_Y + layout.QR_CARD / 2)
 
-    def test_paragraphs_stack_with_a_gap(self):
-        lead, body, url = layout.coffee_tops(3, 1)
-        assert body == pytest.approx(lead + layout.COFFEE_LEAD * layout.COFFEE_LINE + layout.COFFEE_GAP)
-        assert url == pytest.approx(body + 3 * layout.COFFEE_BODY * layout.COFFEE_LINE + layout.COFFEE_GAP)
+    def test_logo_lead_and_body_stack_with_their_margins(self):
+        logo, lead, body = layout.coffee_tops(3)
+        assert lead == pytest.approx(logo + layout.BMC_LOGO[1] + layout.BMC_LOGO_GAP)
+        assert body == pytest.approx(lead + layout.COFFEE_LEAD * layout.COFFEE_LINE + layout.COFFEE_LEAD_GAP)
+
+    def test_three_body_lines_sit_where_the_demo_draws_them(self):
+        # Measured in the demo at 1:1: the logo's box, the lead's and the body's line boxes.
+        logo, lead, body = layout.coffee_tops(3)
+        assert logo == pytest.approx(55.46, abs=0.02)
+        assert lead == pytest.approx(96.46, abs=0.02)
+        assert body == pytest.approx(117.01, abs=0.02)
+
+    def test_card_column_and_button_fit_the_list_area_apart(self):
+        ring_top = layout.QR_CARD_Y - layout.QR_RING
+        ring_bottom = layout.QR_CARD_Y + layout.QR_CARD + layout.QR_RING
+        assert (ring_top + ring_bottom) / 2 == layout.COFFEE_MIDDLE
+        assert ring_top >= layout.LIST_Y
+        assert ring_bottom < layout.COFFEE_BUTTON_Y
+        assert layout.COFFEE_BUTTON_Y + layout.COFFEE_BUTTON_H <= layout.LIST_Y + layout.LIST_H
+        # The wider card reaches a pixel into the padding, so the note's
+        # column stays where the demo has it.
+        assert layout.LIST_X < layout.QR_CARD_X - layout.QR_RING == layout.COFFEE_LEFT - 1
+        assert layout.QR_CARD_X + layout.QR_CARD + layout.QR_RING < layout.COFFEE_X
+        assert layout.COFFEE_X + layout.COFFEE_W == layout.COFFEE_LEFT + layout.COFFEE_BUTTON_W
+
+    def test_code_has_whole_pixels_and_equal_margins_in_the_card(self):
+        offset = layout.qr_offset(29)
+        assert offset == 10
+        assert layout.QR_CARD - 29 * layout.QR_MODULE - offset == offset
+        assert int(layout.QR_CARD_Y) == layout.QR_CARD_Y
+
+    @pytest.mark.parametrize("text_w", [0, 100, 176.4, 240])
+    def test_button_logo_and_text_are_centred_together(self, text_w):
+        logo, text = layout.coffee_button(text_w)
+        assert text - logo == layout.BUTTON_LOGO[0] + layout.BUTTON_GAP
+        left = logo - layout.COFFEE_LEFT
+        right = layout.COFFEE_LEFT + layout.COFFEE_BUTTON_W - (text + text_w)
+        assert left == pytest.approx(right)
+
+    def test_button_room_leaves_the_corners_and_logo_clear(self):
+        logo, text = layout.coffee_button(layout.COFFEE_BUTTON_ROOM)
+        assert logo == pytest.approx(layout.COFFEE_LEFT + layout.COFFEE_BUTTON_R)
+        assert text + layout.COFFEE_BUTTON_ROOM == pytest.approx(
+            layout.COFFEE_LEFT + layout.COFFEE_BUTTON_W - layout.COFFEE_BUTTON_R
+        )
+
+    @pytest.mark.parametrize(
+        ("view", "box", "expected"),
+        [
+            ((35, 50), (24, 34), (0.68, 0.1, 0)),
+            ((35, 50), (11, 15.5), (0.31, 0.075, 0)),
+            ((50, 10), (20, 20), (0.4, 0, 8)),
+            ((10, 10), (30, 30), (3, 0, 0)),
+        ],
+    )
+    def test_fit_box_meets_and_centres_like_svg(self, view, box, expected):
+        assert layout.fit_box(view, box) == pytest.approx(expected)
 
     @pytest.mark.parametrize("size", [21, 25, 29, 33, 37])
     def test_qr_code_is_centred_on_whole_pixels(self, size):

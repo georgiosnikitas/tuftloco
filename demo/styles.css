@@ -444,18 +444,45 @@ body {
 .row.static .lbl { white-space: normal; }
 
 .no-scroll .scroll-hint { display: none; }
-.coffee { display: flex; align-items: center; gap: 12px; height: 100%; padding: 2px 6px 6px; }
-/* Always black on white, whatever the theme, so phone cameras read it. */
-.coffee .qr { flex: none; display: block; width: 118px; height: 118px; padding: 4px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+/* Buy me a coffee: the QR and a short note above a button in Buy Me a Coffee's own colours. */
+.coffee {
+  --bmc: #ffdd00; --bmc-ink: #0d0c22;
+  display: flex; flex-direction: column; gap: 9px; height: 100%; padding: 4px 6px 9px;
+}
+.coffee-main {
+  flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px;
+  padding-left: 2px;
+}
+/* Always black on white, whatever the theme, so phone cameras read it. The 3.5 px padding
+   plus the SVG's 2-module quiet zone gives 3 px modules, as on the badge. */
+.coffee .qr {
+  flex: none; display: block; width: 106px; height: 106px; padding: 3.5px; border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--bmc), 0 6px 18px color-mix(in srgb, var(--bmc) 22%, transparent);
+}
 .coffee .qr svg { display: block; width: 100%; height: 100%; }
-.coffee .qr:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
-.coffee-text { min-width: 0; font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--subtext0); }
-.coffee-text p { margin: 0 0 6px; }
+.coffee-text { flex: 1; min-width: 0; font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--subtext0); text-align: center; }
+.coffee-text p { margin: 0; }
+.coffee-logo { display: block; width: 24px; height: 34px; margin: 0 auto 7px; filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--bmc) 30%, transparent)); }
+.coffee-logo .bmc-cup { fill: var(--text); }
+.coffee-logo .bmc-coffee { fill: var(--bmc); }
+.coffee-text .coffee-lead { margin-bottom: 3px; font-size: 13px; font-weight: 800; color: var(--text); }
 .coffee-body { text-wrap: balance; }
-.coffee-lead { font-size: 13px; font-weight: 800; color: var(--text); }
-/* The badge draws the URL at 10px in Mona Sans (148px wide). The system font runs wider,
-   so the demo uses 8.5px to keep it on one line. */
-.coffee-url { font: 700 8.5px/1.3 var(--font); color: var(--mauve); overflow-wrap: anywhere; }
+/* The button mirrors Buy Me a Coffee's own: brand yellow, dark ink, a cup of white coffee. */
+.coffee-btn {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 25px; border-radius: 9px;
+  background: var(--bmc); color: var(--bmc-ink);
+  font: 700 11px/1 var(--font); text-decoration: none; white-space: nowrap;
+  box-shadow: inset 0 -2px 0 rgba(13, 12, 34, 0.14), 0 3px 10px color-mix(in srgb, var(--bmc) 20%, transparent);
+  transition: transform 80ms, filter 150ms;
+}
+.coffee-btn:hover { filter: brightness(1.05); }
+.coffee-btn:active { transform: translateY(1px); }
+.coffee-btn:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
+.coffee-btn-logo { width: 11px; height: 15.5px; flex: none; }
+.coffee-btn-logo .bmc-cup { fill: var(--bmc-ink); }
+.coffee-btn-logo .bmc-coffee { fill: #fff; }
 
 .empty {
   margin-top: 8px; padding: 14px 12px;
