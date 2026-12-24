@@ -158,6 +158,27 @@ class TestNowPlaying:
     def test_eq_bar_height_scales_linearly(self):
         assert layout.eq_bar(2, 0.5)[2] == pytest.approx(layout.eq_bar(2, 1)[2] / 2)
 
+    def test_text_stacks_without_overlap_down_to_the_keys(self):
+        boxes = [
+            (layout.VOL_MIDDLE - layout.VOL_SIZE / 2, layout.VOL_MIDDLE + layout.VOL_SIZE / 2),
+            (layout.META_Y, layout.META_Y + layout.TITLE_ROW_H),
+            (layout.ARTIST_TOP, layout.ARTIST_TOP + layout.ARTIST_SIZE * layout.NORMAL_LINE),
+            (layout.PROGRESS_Y, layout.PROGRESS_Y + layout.PROGRESS_H),
+            (layout.TIME_MIDDLE - layout.TIME_SIZE / 2, layout.TIME_MIDDLE + layout.TIME_SIZE / 2),
+            (layout.KEY_Y, layout.KEY_Y + layout.KEY_H),
+        ]
+        assert layout.ART_Y + layout.ART < layout.META_Y
+        assert all(top < bottom <= below for (top, bottom), (below, _) in zip(boxes, boxes[1:], strict=False))
+        assert isinstance(layout.PROGRESS_Y, int)
+
+    def test_pills_fit_their_rows(self):
+        assert layout.SIM_H < layout.HEADER_H - 1
+        assert layout.META_Y <= layout.CHIP_Y
+        assert layout.CHIP_Y + layout.CHIP_H <= layout.META_Y + layout.TITLE_ROW_H
+        assert layout.CHIP_MIDDLE - layout.CHIP_SIZE / 2 > layout.CHIP_Y
+        assert layout.BADGE_H <= 16
+        assert layout.LIST_HEAD_MIDDLE + layout.BADGE_H / 2 < layout.LIST_Y
+
     @pytest.mark.parametrize(
         ("percent", "expected"),
         [(None, 0), (0, 0), (-10, 0), (50, layout.VOL_H / 2), (100, layout.VOL_H), (150, layout.VOL_H)],

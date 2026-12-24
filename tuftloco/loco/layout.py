@@ -20,6 +20,27 @@ NORMAL_LINE = 1.449
 # A second pass this far right stands in for the bold weights.
 BOLD_SHIFT = 0.4
 
+# Type sizes, as the demo's CSS sets them.
+BRAND_SIZE = 10.5
+SIM_SIZE = 8
+OUT_SIZE = 9.5
+PCT_SIZE = 9
+CLOCK_SIZE = 10
+VOL_SIZE = 9.5
+TITLE_SIZE = 14
+CHIP_SIZE = 8
+ARTIST_SIZE = 11
+TIME_SIZE = 9.5
+FAIL_SIZE = 8
+KEY_LETTER_SIZE = 9.5
+KEY_TEXT_SIZE = 10.5
+LIST_TITLE_SIZE = 12
+BADGE_SIZE = 8.5
+ROW_SIZE = 11
+SUB_SIZE = 8.5
+EMPTY_SIZE = 9.5
+TOAST_SIZE = 9.5
+
 # The header.
 HEADER_H = 24
 HEADER_MIDDLE = 11.5
@@ -39,6 +60,8 @@ OUT_NAME_MAX = 150
 OUT_LEAD = 23
 OUT_ICON = 10
 LED_R = 2.5
+# The SIM tag: its text with 2 px above and below.
+SIM_H = SIM_SIZE + 4
 
 # Now Playing.
 ART_X = 10
@@ -57,9 +80,27 @@ VOL_X = 297
 VOL_Y = 30
 VOL_W = 4
 VOL_H = 84
+# The readout, 4 px under the bar.
+VOL_MIDDLE = VOL_Y + VOL_H + 4 + VOL_SIZE / 2
 TEXT_X = 10
 TEXT_W = 300
-PROGRESS_Y = 178
+# An 18 px title row (the title's 17 px line, the chip on its baseline),
+# the artist 1 px under it, then the progress bar 7 px under the artist.
+META_Y = 138
+TITLE_ROW_H = 18
+TITLE_MIDDLE = META_Y + 17 / 2
+# The chip's text with 2 px of padding and a 1 px border above and below,
+# on whole pixels so the border stays crisp.
+CHIP_H = CHIP_SIZE + 6
+CHIP_Y = 142
+CHIP_MIDDLE = CHIP_Y + CHIP_H / 2
+ARTIST_TOP = META_Y + TITLE_ROW_H + 1
+ARTIST_MIDDLE = ARTIST_TOP + ARTIST_SIZE * NORMAL_LINE / 2
+# On a whole pixel, so the 4 px bar stays crisp.
+PROGRESS_Y = round(ARTIST_TOP + ARTIST_SIZE * NORMAL_LINE + 7)
+PROGRESS_H = 4
+# The times, 3 px under the bar.
+TIME_MIDDLE = PROGRESS_Y + PROGRESS_H + 3 + TIME_SIZE / 2
 
 # The keys.
 KEY_XS = (8, 112, 216)
@@ -77,6 +118,10 @@ LIST_W = 304
 LIST_H = 156
 ROW_H = 27
 ROW_PITCH = 30
+# The title and its badge, centred in the 16 px head above the list.
+LIST_HEAD_MIDDLE = 38
+# The badge's text with 2 px above and below, its ends fully round.
+BADGE_H = BADGE_SIZE + 4
 
 
 def text_top(middle, size):
@@ -245,7 +290,7 @@ def wrap(text, width, measure, break_all=False):
 
 
 # The diagnostics: a banner, the readings, then the event log.
-DIAG_SIZE = 8.5
+DIAG_SIZE = 9.5
 DIAG_LINE = DIAG_SIZE * NORMAL_LINE
 DIAG_GAP = 2
 DIAG_VALUE_X = LIST_X + 62 + 6
@@ -254,7 +299,7 @@ BLOCK_PAD_Y = 4
 BLOCK_PAD_X = 6
 BLOCK_MARGIN = 4
 BLOCK_TEXT_W = LIST_W - 2 * BLOCK_PAD_X
-LOG_SIZE = 7
+LOG_SIZE = 8
 LOG_LINE = LOG_SIZE * 1.4
 
 
@@ -283,8 +328,8 @@ QR_MODULE = 3
 COFFEE_X = QR_CARD_X + QR_CARD + 12
 COFFEE_W = W - PAD - 6 - COFFEE_X
 COFFEE_LEAD = 12
-COFFEE_BODY = 9
-COFFEE_URL = 8
+COFFEE_BODY = 9.5
+COFFEE_URL = 9
 COFFEE_LINE = 1.35
 COFFEE_URL_LINE = 1.3
 COFFEE_GAP = 6

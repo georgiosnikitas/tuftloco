@@ -242,8 +242,8 @@ def index(screen, op):
 
 def key_texts(screen):
     """The keys' labels, left to right, one per key."""
-    top = L.text_top(L.KEY_MIDDLE, 9.5)
-    ops = [op for op in screen.of("text") if op.size == 9.5 and op.y == pytest.approx(top)]
+    top = L.text_top(L.KEY_MIDDLE, L.KEY_TEXT_SIZE)
+    ops = [op for op in screen.of("text") if op.size == L.KEY_TEXT_SIZE and op.y == pytest.approx(top)]
     seen = []
     for op in sorted(ops, key=lambda op: op.x):
         if not seen or seen[-1] != op.text:
@@ -252,8 +252,8 @@ def key_texts(screen):
 
 
 def key_letters(screen):
-    top = L.text_top(L.KEY_MIDDLE, 8.5)
-    return sorted({op.text for op in screen.of("text") if op.size == 8.5 and op.y == pytest.approx(top)})
+    top = L.text_top(L.KEY_MIDDLE, L.KEY_LETTER_SIZE)
+    return sorted({op.text for op in screen.of("text") if op.size == L.KEY_LETTER_SIZE and op.y == pytest.approx(top)})
 
 
 def key_fill(screen, i):
@@ -370,14 +370,15 @@ class TestHeader:
 
     def test_sim_tag_only_in_the_simulator(self, rig, live):
         def sim_tag(s):
-            return rrects(s, h=10.5, y=L.HEADER_MIDDLE - 5.25)
+            return rrects(s, h=L.SIM_H, y=L.HEADER_MIDDLE - L.SIM_H / 2)
 
         s = rig.frame()
         (tag,) = sim_tag(s)
         assert tag.pen == ui_pen(MACCHIATO, "green")
-        letters = [op.text for op in s.of("text") if op.size == 6.5]
-        assert "".join(letters[::2]) == "SIM"
-        assert all(op.pen == ui_pen(MACCHIATO, "on_accent") for op in s.of("text") if op.size == 6.5)
+        top = L.text_top(L.HEADER_MIDDLE, L.SIM_SIZE)
+        ops = [op for op in s.of("text") if op.size == L.SIM_SIZE and op.y == pytest.approx(top)]
+        assert "".join(op.text for op in ops[::2]) == "SIM"
+        assert all(op.pen == ui_pen(MACCHIATO, "on_accent") for op in ops)
         (led,) = circles(s, L.LED_R)
         assert tag.shape.args[0] + tag.shape.args[2] < led.shape.args[0] - L.LED_R
         assert sim_tag(live.frame()) == []
@@ -387,7 +388,7 @@ class TestHeader:
         s = rig.frame()
         (name,) = [op for op in s.of("text") if op.text.startswith("The Extra")]
         assert name.text.endswith("...")
-        assert width(name.text, 8.5) <= L.OUT_NAME_MAX
+        assert width(name.text, L.OUT_SIZE) <= L.OUT_NAME_MAX
         (border,) = [op for op in s.of("rect") if op.box[2:] == (1, 9)]
         assert right_edge(name) <= border.box[0] - L.OUT_GAP + 1e-9
 
@@ -692,7 +693,7 @@ class TestVolume:
         s = rig.frame()
         (track,) = rrects(s, L.VOL_W, L.VOL_H)
         assert track.alpha == render.DIM_VOLUME
-        (readout, _) = [op for op in s.text_ops("-") if op.size == 8.5]
+        (readout, _) = [op for op in s.text_ops("-") if op.size == L.VOL_SIZE]
         assert readout.alpha == render.DIM_VOLUME
 
     def test_fill_eases_to_a_new_volume(self, rig):
@@ -706,14 +707,17 @@ class TestVolume:
 
 class TestMeta:
     def chip(self, s):
-        (op,) = rrects(s, h=13, y=142.5)
+        (op,) = rrects(s, h=L.CHIP_H, y=L.CHIP_Y)
         return op
+
+    def chip_text(self, s, chip):
+        return "".join(op.text for op in s.of("text") if op.pen == chip.pen and op.size == L.CHIP_SIZE)[::2]
 
     def test_title_and_artist(self, rig):
         s = rig.frame()
         titles = s.text_ops("Pneuma")
         assert [op.x for op in titles] == pytest.approx([L.TEXT_X, L.TEXT_X + L.BOLD_SHIFT])
-        assert titles[0].size == 14
+        assert titles[0].size == L.TITLE_SIZE
         artist = text_op(s, "Tool")
         assert artist.pen == ui_pen(MACCHIATO, "subtext0")
         assert middle_of(artist) > middle_of(titles[0])
@@ -723,15 +727,14 @@ class TestMeta:
         chip = self.chip(s)
         assert chip.pen == ui_pen(MACCHIATO, "green")
         assert chip.shape.args[0] + chip.shape.args[2] == pytest.approx(L.TEXT_X + L.TEXT_W)
-        letters = [op.text for op in s.of("text") if op.pen == chip.pen and op.size == 7]
-        assert "".join(letters[::2]) == "NOW PLAYING"
+        assert self.chip_text(s, chip) == "NOW PLAYING"
 
     def test_paused_chip_is_peach(self, rig):
         pause(rig)
         s = rig.frame()
         chip = self.chip(s)
         assert chip.pen == ui_pen(MACCHIATO, "peach")
-        assert "".join(op.text for op in s.of("text") if op.size == 7)[::2] == "PAUSED"
+        assert self.chip_text(s, chip) == "PAUSED"
 
     def test_a_long_title_is_cut_before_the_chip(self, rig):
         rig.console.model.track.title = "A Song With A Remarkably Long Title (Remastered Deluxe Edition)"
@@ -828,7 +831,8 @@ class TestKeys:
     def test_content_is_centred_in_its_key(self, rig, i):
         s = rig.frame()
         label = ["Prev", "Pause", "Next"][i]
-        letter = [op for op in s.text_ops("ABC"[i]) if op.y == pytest.approx(L.text_top(L.KEY_MIDDLE, 8.5))][0]
+        letter_top = L.text_top(L.KEY_MIDDLE, L.KEY_LETTER_SIZE)
+        letter = [op for op in s.text_ops("ABC"[i]) if op.y == pytest.approx(letter_top)][0]
         text = text_op(s, label)
         left = letter.x - L.KEY_XS[i]
         right = L.KEY_XS[i] + L.KEY_W - right_edge(text, bold=True)
@@ -962,7 +966,7 @@ class TestDevices:
         rig.console.open(c.DEVICES)
         s = rig.frame()
         badge = text_op(s, "6 available")
-        (pill,) = rrects(s, h=11.5)
+        (pill,) = rrects(s, h=L.BADGE_H, y=L.LIST_HEAD_MIDDLE - L.BADGE_H / 2)
         assert pill.shape.args[0] + pill.shape.args[2] == pytest.approx(L.LIST_X + L.LIST_W - 2)
         assert badge.x == pytest.approx(pill.shape.args[0] + 5)
 
@@ -1011,7 +1015,7 @@ class TestDevices:
         assert all(y + L.ROW_H > L.LIST_Y and y < L.LIST_Y + L.LIST_H for y in tops)
         assert tops[-1] + L.ROW_H == pytest.approx(L.LIST_Y + L.LIST_H)
         assert row_box(s, tops[-1], render.OUTER)
-        labels = [op.text for op in s.of("text") if op.size == 10]
+        labels = [op.text for op in s.of("text") if op.size == L.ROW_SIZE]
         assert "Extra 9" in labels
         assert not [label for label in labels if label.startswith("Bang")]
 
@@ -1045,7 +1049,8 @@ class TestDevices:
             for x, y in op.shape.args:
                 assert L.LIST_X <= x <= L.LIST_X + L.LIST_W
                 assert y >= L.LIST_Y
-        lines = [op for op in s.of("text") if op.size == 9.5 and op.pen == ui_pen(MACCHIATO, "subtext0")]
+        lines = [op for op in s.of("text") if op.size == L.EMPTY_SIZE and L.LIST_Y < op.y < L.KEY_Y]
+        assert all(op.pen == ui_pen(MACCHIATO, "subtext0") for op in lines)
         assert " ".join(op.text for op in lines) == text
         for op in lines:
             assert (op.x + right_edge(op)) / 2 == pytest.approx(L.LIST_X + L.LIST_W / 2)
@@ -1054,7 +1059,7 @@ class TestDevices:
     def test_setup_explains_itself_instead_of_listing(self, live):
         live.console.open(c.DEVICES)
         s = live.frame()
-        words = " ".join(op.text for op in s.of("text") if op.size == 9.5 and op.y < L.KEY_Y)
+        words = " ".join(op.text for op in s.of("text") if op.size == L.EMPTY_SIZE and L.LIST_Y < op.y < L.KEY_Y)
         assert words == c.CONN_TEXT[c.SETUP]
 
 
@@ -1088,6 +1093,7 @@ class TestDiagnostics:
     def test_long_log_lines_wrap_within_the_block(self, rig):
         rig.log.write("info", "x" * 200)
         rig.console.open(c.DIAG)
+        rig.console.diag_scroll = 100_000
         s = rig.frame()
         pieces = [op for op in s.of("text") if op.size == L.LOG_SIZE and "xxx" in op.text]
         assert len(pieces) == 3
@@ -1202,7 +1208,7 @@ class TestToast:
         (box,) = toast_box(s)
         (text, _) = [op for op in s.of("text") if op.text.startswith("Couldn't")]
         assert text.text.endswith("...")
-        assert width(text.text, 9, True) <= render.TOAST_ROOM
+        assert width(text.text, L.TOAST_SIZE, True) <= render.TOAST_ROOM
         assert box.shape.args[0] >= 0
 
     def test_drawn_over_the_keys_last(self, rig):
@@ -1300,7 +1306,9 @@ class TestTheme:
         s = rig.frame()
         assert s.ops[0].kind == "rect"
         assert s.ops[0].box == (0, 0, L.W, L.H)
-        assert "".join(op.text for op in s.of("text") if op.size == 10.5)[::2] == "TuftLoco"
+        top = L.text_top(L.HEADER_MIDDLE, L.BRAND_SIZE)
+        brand = [op.text for op in s.of("text") if op.size == L.BRAND_SIZE and op.y == pytest.approx(top)]
+        assert "".join(brand[::2]) == "TuftLoco"
         assert text_op(s, CLOCK_TEXT)
         pv.image.fail_sizes.clear()
         assert rig.frame().ops[0].kind == "rect"

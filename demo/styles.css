@@ -190,11 +190,11 @@ body {
 .brand { flex: none; display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 10.5px; letter-spacing: 0.02em; }
 .logo { width: 12px; height: 12px; fill: none; stroke: var(--mauve); stroke-width: 1.4; }
 .sim-tag {
-  font: 800 6.5px/1 var(--font); letter-spacing: 0.08em;
+  font: 800 8px/1 var(--font); letter-spacing: 0.08em;
   padding: 2px 3px; border-radius: 3px;
   background: var(--green); color: var(--on-accent);
 }
-.out { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; font-size: 8.5px; font-weight: 600; color: var(--subtext0); }
+.out { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; font-size: 9.5px; font-weight: 600; color: var(--subtext0); }
 .out-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 
 /* Clock, Wi-Fi and battery: the Tufty's own state, read locally (no Spotify round trip). */
@@ -205,7 +205,7 @@ body {
   border-left: 1px solid var(--line);
   color: var(--subtext0);
 }
-.clock { font: 800 9px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
+.clock { font: 800 10px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
 .wifi { display: block; color: var(--subtext0); }
 .wifi svg { display: block; width: 12px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .wifi svg .dot { fill: currentColor; stroke: none; }
@@ -223,7 +223,7 @@ body {
 .batt-icon::after { content: ""; position: absolute; right: -3px; top: 1.5px; width: 1.5px; height: 2px; border-radius: 0 1px 1px 0; background: currentColor; }
 .batt-fill { display: block; height: 100%; width: 0; border-radius: 0.5px; background: currentColor; }
 .batt-bolt svg { display: block; width: 5px; height: 8px; fill: currentColor; }
-.batt-pct { font: 700 8px/1 var(--font); font-variant-numeric: tabular-nums; }
+.batt-pct { font: 700 9px/1 var(--font); font-variant-numeric: tabular-nums; }
 .batt.low { color: var(--peach); }
 .batt.critical { color: var(--red); }
 .batt.charging { color: var(--green); }
@@ -330,14 +330,15 @@ body {
   background: linear-gradient(to top, var(--mauve), var(--pink));
   transition: height 120ms;
 }
-.vol-readout { font: 700 8.5px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.vol-readout { font: 700 9.5px/1 var(--mono); font-variant-numeric: tabular-nums; }
 .vol.pending .vol-fill { background: var(--peach); }
 .vol.pending .vol-readout { color: var(--peach); }
 .vol.off { opacity: 0.4; }
 .vol.muted .vol-readout { color: var(--subtext0); }
 
 .meta { padding: 4px 10px 0; }
-.title-row { display: flex; align-items: baseline; gap: 6px; }
+/* A fixed height, so the artist and the progress bar stay put whether or not there is a chip. */
+.title-row { display: flex; align-items: baseline; gap: 6px; height: 18px; }
 .title {
   flex: 1; min-width: 0; margin: 0;
   font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 17px;
@@ -345,7 +346,7 @@ body {
 }
 .chip {
   flex: none;
-  font: 700 7px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase;
+  font: 700 8px/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase;
   padding: 2px 4px; border-radius: 3px;
   color: var(--subtext0); border: 1px solid currentColor;
 }
@@ -356,7 +357,7 @@ body {
 .chip.mauve { color: var(--mauve); }
 .artist {
   margin: 1px 0 0;
-  font-size: 10px; font-weight: 600; color: var(--subtext0);
+  font-size: 11px; font-weight: 600; color: var(--subtext0);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -375,12 +376,12 @@ body {
 .times {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 3px 10px 0;
-  font: 700 8.5px/1 var(--mono); font-variant-numeric: tabular-nums;
+  font: 700 9.5px/1 var(--mono); font-variant-numeric: tabular-nums;
   color: var(--subtext0);
 }
 .fail {
   flex: 1; min-width: 0; text-align: center;
-  font: 600 7.5px/1 var(--font); color: var(--red);
+  font: 600 8px/1 var(--font); color: var(--red);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -395,13 +396,13 @@ body {
   display: flex; align-items: center; justify-content: center; gap: 4px;
   border: 1.3px solid var(--lavender);
   border-radius: 7px;
-  font-size: 9.5px; font-weight: 700;
+  font-size: 10.5px; font-weight: 700;
   color: var(--text);
   background: var(--glass);
   white-space: nowrap; overflow: hidden;
   transition: transform 80ms, background 150ms, opacity 150ms;
 }
-.key b { font: 800 8.5px/1 var(--mono); opacity: 0.85; }
+.key b { font: 800 9.5px/1 var(--mono); opacity: 0.85; }
 .key svg { width: 8px; height: 8px; fill: currentColor; }
 .key.primary { background: var(--pink); border-color: var(--pink); color: var(--on-accent); }
 .screen[data-theme="latte"] .key.primary { background: var(--mauve); border-color: var(--mauve); }
@@ -415,8 +416,8 @@ body {
 /* List screens: Devices, Menu, Diagnostics, Buttons */
 .view-list { display: flex; flex-direction: column; padding: 6px 8px 0; }
 .list-head { display: flex; align-items: center; justify-content: space-between; height: 16px; padding: 0 2px; }
-.list-title { font-size: 11px; font-weight: 800; }
-.badge { font: 700 7.5px/1 var(--font); padding: 2px 5px; border-radius: 8px; background: var(--surface0); color: var(--subtext0); }
+.list-title { font-size: 12px; font-weight: 800; }
+.badge { font: 700 8.5px/1 var(--font); padding: 2px 5px; border-radius: 8px; background: var(--surface0); color: var(--subtext0); }
 .badge:empty { display: none; }
 .list { position: relative; flex: 1; min-height: 0; overflow: hidden; margin-top: 4px; }
 .scroll-hint { position: absolute; right: 1px; top: 50%; font-size: 6px; letter-spacing: -1px; writing-mode: vertical-rl; color: var(--overlay0); }
@@ -427,12 +428,12 @@ body {
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--glass);
-  font-size: 10px; font-weight: 700;
+  font-size: 11px; font-weight: 700;
 }
 .row .ico { width: 14px; height: 14px; flex: none; color: var(--subtext0); }
 .row .ico svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .row .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .sub { font-size: 7.5px; font-weight: 600; color: var(--subtext0); white-space: nowrap; }
+.row .sub { font-size: 8.5px; font-weight: 600; color: var(--subtext0); white-space: nowrap; }
 .row.sel { border-color: var(--lavender); box-shadow: 0 0 0 1px var(--lavender); }
 .row.active { background: color-mix(in srgb, var(--mauve) 22%, transparent); }
 .row.active .sub, .row.active .ico { color: var(--mauve); }
@@ -448,9 +449,11 @@ body {
 .coffee .qr { flex: none; display: block; width: 118px; height: 118px; padding: 4px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .coffee .qr svg { display: block; width: 100%; height: 100%; }
 .coffee .qr:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
-.coffee-text { min-width: 0; font-size: 9px; font-weight: 600; line-height: 1.35; color: var(--subtext0); }
+.coffee-text { min-width: 0; font-size: 9.5px; font-weight: 600; line-height: 1.35; color: var(--subtext0); }
 .coffee-text p { margin: 0 0 6px; }
 .coffee-lead { font-size: 12px; font-weight: 800; color: var(--text); }
+/* The badge draws the URL at 9px in its own font (133px wide). Monospace runs
+   wider, so the demo stays at 8px, about the same cap height, to keep it on one line. */
 .coffee-url { font: 700 8px/1.3 var(--mono); color: var(--mauve); overflow-wrap: anywhere; }
 
 .empty {
@@ -459,7 +462,7 @@ body {
   font-size: 9.5px; font-weight: 600; text-align: center; color: var(--subtext0);
 }
 
-.diag { font-size: 8.5px; }
+.diag { font-size: 9.5px; }
 .diag dl { display: grid; grid-template-columns: 62px 1fr; gap: 2px 6px; margin: 0 0 4px; }
 .diag dt { color: var(--subtext0); font-weight: 600; }
 .diag dd { margin: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -468,17 +471,17 @@ body {
   margin: 0; padding: 4px 6px;
   border-radius: 5px;
   background: var(--crust);
-  font: 7px/1.4 var(--mono);
+  font: 8px/1.4 var(--mono);
   color: var(--subtext0);
   white-space: pre-wrap; word-break: break-all;
 }
 
 .toast {
   position: absolute; left: 50%; top: 30px;
-  max-width: 290px;
+  max-width: 300px;
   padding: 4px 9px;
   border-radius: 10px;
-  font-size: 9px; font-weight: 700;
+  font-size: 9.5px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--mauve); color: var(--on-accent);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);

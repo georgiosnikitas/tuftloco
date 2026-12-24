@@ -60,7 +60,7 @@ KEY_LETTERS = ("A", "B", "C")
 # give its ambient colour.
 ACCENT_SAMPLES = 5
 
-TOAST_ROOM = 290 - 18
+TOAST_ROOM = 300 - 18
 COFFEE_LEAD_TEXT = "Enjoying TuftLoco?"
 COFFEE_BODY_TEXT = "Scan with your phone to buy me a coffee."
 COFFEE_URL_TEXT = qr.URL[len("https://") :]
@@ -571,7 +571,9 @@ class Renderer:
             s.transform = mat3().translate(vec2(L.PAD, L.HEADER_MIDDLE - 6))
         target.pen = rgb(ui["mauve"])
         target.shape(logo)
-        self.brand_right = self.spaced("TuftLoco", 24, L.HEADER_MIDDLE, 10.5, 0.21, rgb(ui["text"]), True, target)
+        self.brand_right = self.spaced(
+            "TuftLoco", 24, L.HEADER_MIDDLE, L.BRAND_SIZE, 0.02 * L.BRAND_SIZE, rgb(ui["text"]), True, target
+        )
 
     # -- the header
 
@@ -579,18 +581,21 @@ class Renderer:
         pens = self.pens
         left = self.brand_right
         if hdr.simulated:
-            w = self.spaced_width("SIM", 6.5, 0.52, True) + 6
+            spacing = 0.08 * L.SIM_SIZE
+            w = self.spaced_width("SIM", L.SIM_SIZE, spacing, True) + 6
             x = left + 4
             self.screen.pen = pens["green"]
-            self.screen.shape(shape.rounded_rectangle(x, L.HEADER_MIDDLE - 5.25, w, 10.5, 3))
-            self.spaced("SIM", x + 3, L.HEADER_MIDDLE, 6.5, 0.52, pens["on_accent"], True)
+            self.screen.shape(shape.rounded_rectangle(x, L.HEADER_MIDDLE - L.SIM_H / 2, w, L.SIM_H, 3))
+            self.spaced("SIM", x + 3, L.HEADER_MIDDLE, L.SIM_SIZE, spacing, pens["on_accent"], True)
             left = x + w
         pct = view.battery_readout(hdr.battery)
-        lay = L.header_layout(self.width(hdr.clock_text, 9, True), self.width(pct, 8, True), hdr.usb, left)
+        lay = L.header_layout(
+            self.width(hdr.clock_text, L.CLOCK_SIZE, True), self.width(pct, L.PCT_SIZE, True), hdr.usb, left
+        )
         # The output: LED, device icon and name.
-        name = self.fit(hdr.out_name, 8.5, lay.name_room)
-        name_x, icon_x, led_x = L.out_layout(lay.name_right, self.width(name, 8.5))
-        self.text(name, name_x, L.HEADER_MIDDLE, 8.5, pens["subtext0"])
+        name = self.fit(hdr.out_name, L.OUT_SIZE, lay.name_room)
+        name_x, icon_x, led_x = L.out_layout(lay.name_right, self.width(name, L.OUT_SIZE))
+        self.text(name, name_x, L.HEADER_MIDDLE, L.OUT_SIZE, pens["subtext0"])
         parts = icons.ICONS[hdr.out_icon]
         self.draw_shapes(
             self.icon(hdr.out_icon, parts, HEADER_ICON_SCALE, icons.ICON_STROKE),
@@ -603,7 +608,7 @@ class Renderer:
         self.screen.rectangle(lay.border_x, L.HEADER_MIDDLE - 4.5, 1, 9)
         self.paint_wifi(hdr, lay.wifi_x)
         self.paint_battery(hdr, lay, pct)
-        self.text(hdr.clock_text, lay.clock_x, L.HEADER_MIDDLE, 9, pens["text"], True)
+        self.text(hdr.clock_text, lay.clock_x, L.HEADER_MIDDLE, L.CLOCK_SIZE, pens["text"], True)
 
     def paint_led(self, tone, x, now):
         alpha = motion.pulse(now, motion.LED_PULSE_MS, motion.LED_LOW) if tone == view.GREEN else 1
@@ -650,7 +655,7 @@ class Renderer:
         if lay.bolt_x is not None:
             top = L.HEADER_MIDDLE - icons.BOLT_VIEW[1] * BOLT_SCALE / 2
             self.draw_shapes(self.filled("bolt", icons.BOLT, BOLT_SCALE), lay.bolt_x, top, pen)
-        self.text(pct, lay.pct_x, L.HEADER_MIDDLE, 8, pen, True)
+        self.text(pct, lay.pct_x, L.HEADER_MIDDLE, L.PCT_SIZE, pen, True)
 
     # -- Now Playing
 
@@ -744,7 +749,8 @@ class Renderer:
             pen = self.pens["text"]
         readout = view.volume_readout(nv.volume)
         middle_x = L.VOL_X + L.VOL_W / 2
-        self.text(readout, middle_x - self.width(readout, 8.5, True) / 2, 122.25, 8.5, pen, True)
+        w = self.width(readout, L.VOL_SIZE, True)
+        self.text(readout, middle_x - w / 2, L.VOL_MIDDLE, L.VOL_SIZE, pen, True)
         s.alpha = 255
 
     def paint_meta(self, nv):
@@ -752,38 +758,41 @@ class Renderer:
         room = L.TEXT_W
         if nv.chip:
             label = nv.chip.upper()
-            w = self.spaced_width(label, 7, 0.42, True) + 10
+            spacing = 0.06 * L.CHIP_SIZE
+            w = self.spaced_width(label, L.CHIP_SIZE, spacing, True) + 10
             x = L.TEXT_X + L.TEXT_W - w
             pen = pens[nv.chip_tone]
             self.screen.pen = pen
-            self.screen.shape(shape.rounded_rectangle(x, 142.5, w, 13, 3).stroke(1, INNER))
-            self.spaced(label, x + 5, 149, 7, 0.42, pen, True)
+            self.screen.shape(shape.rounded_rectangle(x, L.CHIP_Y, w, L.CHIP_H, 3).stroke(1, INNER))
+            self.spaced(label, x + 5, L.CHIP_MIDDLE, L.CHIP_SIZE, spacing, pen, True)
             room -= w + 6
-        self.text(self.fit(nv.title, 14, room, True), L.TEXT_X, 146.5, 14, pens["text"], True)
-        self.text(self.fit(nv.artist, 10, L.TEXT_W), L.TEXT_X, 163.75, 10, pens["subtext0"])
+        title = self.fit(nv.title, L.TITLE_SIZE, room, True)
+        self.text(title, L.TEXT_X, L.TITLE_MIDDLE, L.TITLE_SIZE, pens["text"], True)
+        artist = self.fit(nv.artist, L.ARTIST_SIZE, L.TEXT_W)
+        self.text(artist, L.TEXT_X, L.ARTIST_MIDDLE, L.ARTIST_SIZE, pens["subtext0"])
 
     def paint_progress(self, nv):
         s = self.screen
         pens = self.pens
         s.pen = pens["surface1"]
-        s.shape(shape.rounded_rectangle(L.TEXT_X, L.PROGRESS_Y, L.TEXT_W, 4, 2))
+        s.shape(shape.rounded_rectangle(L.TEXT_X, L.PROGRESS_Y, L.TEXT_W, L.PROGRESS_H, 2))
         fill = L.progress_width(nv.progress_ms, nv.duration_ms)
         if fill > 0.05:
             self.progress_brush.geometry(L.TEXT_X, 0, L.TEXT_X + fill, 0)
             s.pen = self.progress_brush
-            s.shape(shape.rounded_rectangle(L.TEXT_X, L.PROGRESS_Y, fill, 4, min(2, fill / 2)))
-        middle = 189.25
+            s.shape(shape.rounded_rectangle(L.TEXT_X, L.PROGRESS_Y, fill, L.PROGRESS_H, min(2, fill / 2)))
+        middle = L.TIME_MIDDLE
         left = view.mmss(nv.progress_ms)
         right = view.mmss(nv.duration_ms)
-        left_w = self.width(left, 8.5, True)
-        right_w = self.width(right, 8.5, True)
-        self.text(left, L.TEXT_X, middle, 8.5, pens["subtext0"], True)
-        self.text(right, L.TEXT_X + L.TEXT_W - right_w, middle, 8.5, pens["subtext0"], True)
+        left_w = self.width(left, L.TIME_SIZE, True)
+        right_w = self.width(right, L.TIME_SIZE, True)
+        self.text(left, L.TEXT_X, middle, L.TIME_SIZE, pens["subtext0"], True)
+        self.text(right, L.TEXT_X + L.TEXT_W - right_w, middle, L.TIME_SIZE, pens["subtext0"], True)
         if nv.fail_note:
             room = L.TEXT_W - left_w - right_w - 12
-            note = self.fit(nv.fail_note, 7.5, room)
-            x = L.TEXT_X + left_w + 6 + (room - self.width(note, 7.5)) / 2
-            self.text(note, x, middle, 7.5, pens["red"])
+            note = self.fit(nv.fail_note, L.FAIL_SIZE, room)
+            x = L.TEXT_X + left_w + 6 + (room - self.width(note, L.FAIL_SIZE)) / 2
+            self.text(note, x, middle, L.FAIL_SIZE, pens["red"])
 
     # -- the keys
 
@@ -832,12 +841,15 @@ class Renderer:
                 s.shape(ring)
             letter = KEY_LETTERS[i]
             letter_x, glyph_x, text_x = L.key_content(
-                self.width(letter, 8.5, True), key.glyph is not None, self.width(key.text, 9.5, True)
+                self.width(letter, L.KEY_LETTER_SIZE, True),
+                key.glyph is not None,
+                self.width(key.text, L.KEY_TEXT_SIZE, True),
             )
-            self.text(letter, x + letter_x, L.KEY_MIDDLE, 8.5, self.tint(ink_name, KEY_LETTER), True, None, transform)
+            letter_ink = self.tint(ink_name, KEY_LETTER)
+            self.text(letter, x + letter_x, L.KEY_MIDDLE, L.KEY_LETTER_SIZE, letter_ink, True, None, transform)
             if glyph_x is not None:
                 self.paint_glyph(key.glyph, x + glyph_x, ink, transform)
-            self.text(key.text, x + text_x, L.KEY_MIDDLE, 9.5, ink, True, None, transform)
+            self.text(key.text, x + text_x, L.KEY_MIDDLE, L.KEY_TEXT_SIZE, ink, True, None, transform)
         s.alpha = 255
 
     def paint_glyph(self, name, x, pen, transform):
@@ -853,14 +865,16 @@ class Renderer:
     def paint_list(self, console, screen_id, now):
         s = self.screen
         pens = self.pens
-        self.text(view.LIST_TITLES[screen_id], L.LIST_X + 2, 38, 11, pens["text"], True)
+        title = view.LIST_TITLES[screen_id]
+        self.text(title, L.LIST_X + 2, L.LIST_HEAD_MIDDLE, L.LIST_TITLE_SIZE, pens["text"], True)
         badge = view.list_badge(console)
         if badge:
-            w = self.width(badge, 7.5, True) + 10
+            w = self.width(badge, L.BADGE_SIZE, True) + 10
             x = L.LIST_X + L.LIST_W - 2 - w
             s.pen = pens["surface0"]
-            s.shape(shape.rounded_rectangle(x, 32.25, w, 11.5, 5.75))
-            self.text(badge, x + 5, 38, 7.5, pens["subtext0"], True)
+            y = L.LIST_HEAD_MIDDLE - L.BADGE_H / 2
+            s.shape(shape.rounded_rectangle(x, y, w, L.BADGE_H, L.BADGE_H / 2))
+            self.text(badge, x + 5, L.LIST_HEAD_MIDDLE, L.BADGE_SIZE, pens["subtext0"], True)
         if screen_id == c.COFFEE:
             self.paint_coffee()
             return
@@ -926,18 +940,19 @@ class Renderer:
             right = L.LIST_X + L.LIST_W - 9
             sub_x = right
             if row.sub:
-                sub = self.fit(row.sub, 7.5, 120)
-                sub_x = right - self.width(sub, 7.5)
-                self.text(sub, sub_x, middle, 7.5, ink)
+                sub = self.fit(row.sub, L.SUB_SIZE, 120)
+                sub_x = right - self.width(sub, L.SUB_SIZE)
+                self.text(sub, sub_x, middle, L.SUB_SIZE, ink)
                 sub_x -= 7
             label_x = L.LIST_X + 9 + ROW_ICON + 7
-            self.text(self.fit(row.label, 10, sub_x - label_x, True), label_x, middle, 10, pens["text"], True)
+            label = self.fit(row.label, L.ROW_SIZE, sub_x - label_x, True)
+            self.text(label, label_x, middle, L.ROW_SIZE, pens["text"], True)
             s.alpha = 255
 
     def paint_empty(self, text):
         s = self.screen
-        lines = self.wrap(text, 9.5, 277.4)
-        line_h = 9.5 * L.NORMAL_LINE
+        lines = self.wrap(text, L.EMPTY_SIZE, 277.4)
+        line_h = L.EMPTY_SIZE * L.NORMAL_LINE
         h = 28 + 2.6 + len(lines) * line_h
         y = L.LIST_Y + 8
         outline = icons.rounded_rect_outline(L.LIST_X + 0.65, y + 0.65, L.LIST_W - 1.3, h - 1.3, 7.35)
@@ -946,9 +961,9 @@ class Renderer:
             s.shape(shape.custom(points(dash)).stroke(1.3, BUTT_OPEN))
         top = y + 1.3 + 14
         for i, line in enumerate(lines):
-            middle = L.line_middle(top + i * line_h, 9.5)
-            x = L.LIST_X + (L.LIST_W - self.width(line, 9.5)) / 2
-            self.text(line, x, middle, 9.5, self.pens["subtext0"])
+            middle = L.line_middle(top + i * line_h, L.EMPTY_SIZE)
+            x = L.LIST_X + (L.LIST_W - self.width(line, L.EMPTY_SIZE)) / 2
+            self.text(line, x, middle, L.EMPTY_SIZE, self.pens["subtext0"])
 
     def paint_diag(self, console, now):
         s = self.screen
@@ -1026,9 +1041,9 @@ class Renderer:
         if opacity <= 0:
             return
         s = self.screen
-        text = self.fit(toast.text, 9, TOAST_ROOM, True)
-        w = self.width(text, 9, True) + 18
-        h = 9 * L.NORMAL_LINE + 8
+        text = self.fit(toast.text, L.TOAST_SIZE, TOAST_ROOM, True)
+        w = self.width(text, L.TOAST_SIZE, True) + 18
+        h = L.TOAST_SIZE * L.NORMAL_LINE + 8
         x = (L.W - w) / 2
         y = 30 + dy
         s.alpha = round(255 * opacity)
@@ -1039,5 +1054,5 @@ class Renderer:
         self.blit_shadow(self.toast_shadow[1], x, y + 6)
         s.pen = self.pens[theme.TONES.get(toast.tone, "mauve")]
         s.shape(shape.rounded_rectangle(x, y, w, h, 10))
-        self.text(text, x + 9, y + h / 2, 9, self.pens["on_accent"], True)
+        self.text(text, x + 9, y + h / 2, L.TOAST_SIZE, self.pens["on_accent"], True)
         s.alpha = 255
