@@ -475,7 +475,12 @@ class Console:
         elif t.kind == m.NEXT:
             confirmed = track.key() != t.from_track
         else:
-            confirmed = track.key() != t.from_track or model.progress_ms + PREV_RESTART_MS < t.from_progress
+            # A restart shows as the poll's position well behind where the
+            # track would be by then, had it kept playing from the press.
+            expected = t.from_progress
+            if self.is_playing() and model.last_success_ms is not None:
+                expected += max(0, model.last_success_ms - t.sent_ms)
+            confirmed = track.key() != t.from_track or model.progress_ms + PREV_RESTART_MS < expected
         if not confirmed:
             return False
         self.transport = None

@@ -746,6 +746,26 @@ def test_previous_measures_the_restart_from_where_playback_had_reached(rig):
     assert rig.toast() == ("Previous: Pneuma", c.SUCCESS)
 
 
+def test_previous_just_past_the_restart_threshold_is_confirmed_by_the_next_poll(rig):
+    # Spotify restarts the track at 3.2 s; the poll 2.5 s later finds it at 2.5 s.
+    rig.connect(playing=True, progress=3200, settle=False)
+    rig.console.click(b.A)
+    rig.engine.answer(m.DONE)
+    rig.poll(2500, progress=2500)
+    assert rig.toast() == ("Previous: Pneuma", c.SUCCESS)
+    assert rig.console.transport is None
+
+
+@pytest.mark.parametrize(("progress", "confirmed"), [(60999, True), (61000, False)])
+def test_previous_while_playing_counts_the_time_played_since_the_press(rig, progress, confirmed):
+    rig.connect(playing=True, progress=60000, settle=False)
+    rig.console.click(b.A)
+    rig.engine.answer(m.DONE)
+    # Ignored, the track would be at 62.5 s when this poll lands.
+    rig.poll(2500, progress=progress)
+    assert (rig.console.transport is None) == confirmed
+
+
 @pytest.mark.parametrize(("playing", "text"), [(True, "Paused"), (False, "Playing")])
 def test_play_pause_is_confirmed_when_the_player_flips(rig, playing, text):
     rig.connect(playing=playing)

@@ -590,7 +590,7 @@ def test_menu_counts_devices_only_once_a_list_arrived(rig, known, sub):
         (m.Device("a", "A", "Speaker", True, True, True), False, "Active"),
         (m.Device("a", "A", "Speaker", False, True, True), False, "Restricted"),
         (m.Device("a", "A", "Computer", False, False, True), False, "Computer"),
-        (m.Device("a", "A", "TV", False, False, False), False, "TV - no volume"),
+        (m.Device("a", "A", "TV", False, False, False), False, "TV \u00b7 no volume"),
     ],
 )
 def test_device_sub(device, connecting, sub):
@@ -604,7 +604,7 @@ def test_device_rows(live):
     assert [(r.icon, r.label, r.sub, r.selected, r.active, r.connecting, r.restricted) for r in rows] == [
         ("Speaker", "Bang & Olufsen", "Active", False, True, False, False),
         ("Computer", "MacBook", "Computer", True, False, False, False),
-        ("TV", "Bedroom TV", "TV - no volume", False, False, False, False),
+        ("TV", "Bedroom TV", "TV \u00b7 no volume", False, False, False, False),
         (v.LOCK, "Kitchen", "Restricted", False, False, False, True),
         ("Speaker", "Hall", "CastAudio", False, False, False, False),
     ]
@@ -668,10 +668,10 @@ def test_device_badge_is_blank_until_a_list_arrived(rig):
 @pytest.mark.parametrize(
     ("configured", "up", "ever_failed", "rssi", "text"),
     [
-        (True, True, False, -58, "-58 dBm - Excellent"),
-        (True, True, False, -65, "-65 dBm - Good"),
-        (True, True, False, -75, "-75 dBm - Fair"),
-        (True, True, False, -90, "-90 dBm - Weak"),
+        (True, True, False, -58, "-58 dBm \u00b7 Excellent"),
+        (True, True, False, -65, "-65 dBm \u00b7 Good"),
+        (True, True, False, -75, "-75 dBm \u00b7 Fair"),
+        (True, True, False, -90, "-90 dBm \u00b7 Weak"),
         (True, True, False, None, "Connected"),
         (False, False, True, None, "Not configured"),
         (True, False, True, None, "Disconnected"),
@@ -687,7 +687,7 @@ def test_wifi_text(rig, configured, up, ever_failed, rssi, text):
 
 @pytest.mark.parametrize(
     ("percent", "usb", "text"),
-    [(None, False, "-"), (87, True, "87% - charging (USB)"), (40, False, "40% - on battery")],
+    [(None, False, "-"), (87, True, "87% \u00b7 charging (USB)"), (40, False, "40% \u00b7 on battery")],
 )
 def test_battery_text(rig, percent, usb, text):
     rig.console.set_battery(percent, usb)
@@ -709,7 +709,7 @@ def test_clock_sync_text(rig, synced_ms, trusted, text):
     [
         (None, None, "-"),
         (503, None, "HTTP 503"),
-        (200, 2400, "HTTP 200 - ok 2.4s ago"),
+        (200, 2400, "HTTP 200 \u00b7 ok 2.4s ago"),
         (None, 2400, "ok 2.4s ago"),
     ],
 )
@@ -741,9 +741,9 @@ def test_pending_text_names_what_is_on_its_way(live):
     console.step_release()
     assert v.pending_text(console) == "volume 79%"
     console.click(b.C)
-    assert v.pending_text(console) == "next - sending"
+    assert v.pending_text(console) == "next \u00b7 sending"
     console.transport.accepted = True
-    assert v.pending_text(console) == "next - accepted"
+    assert v.pending_text(console) == "next \u00b7 accepted"
 
 
 @pytest.mark.parametrize(
@@ -764,7 +764,7 @@ def test_last_error_text(rig, error, text):
         pytest.param(set_status(m.SPOTIFY_UNAVAILABLE), "Spotify unavailable", id="spotify"),
         pytest.param(set_status(m.AUTH_EXPIRED), "Authorization expired", id="auth"),
         pytest.param(set_status(m.UNPROVISIONED), "Not set up", id="setup"),
-        pytest.param(rate_limit, "Rate limited - 5s", id="rate"),
+        pytest.param(rate_limit, "Rate limited \u00b7 5s", id="rate"),
     ],
 )
 def test_diagnostics_status_row(live, block, status):
@@ -782,10 +782,10 @@ def test_diagnostics_rows(live):
     assert rows == [
         ("Mode", "Live"),
         ("Status", "Connected"),
-        ("Wi-Fi", "-58 dBm - Excellent"),
+        ("Wi-Fi", "-58 dBm \u00b7 Excellent"),
         ("Battery", "-"),
         ("Clock", "NTP, 15s ago"),
-        ("Last poll", "HTTP 200 - ok 0.0s ago"),
+        ("Last poll", "HTTP 200 \u00b7 ok 0.0s ago"),
         ("Next poll", "2.4s"),
         ("Pending", "none"),
         ("Last error", "none"),
@@ -849,5 +849,5 @@ def test_view_of_a_simulator_session():
     assert (nv.title, nv.artist, nv.chip, v.volume_readout(nv.volume)) == ("Pneuma", "Tool", "Now Playing", "74%")
     assert len(v.device_rows(console)) == len(sim.DEVICES)
     rows = dict(v.diag_rows(console, clock()))
-    assert rows["Last poll"].startswith("HTTP 200 - ok ")
+    assert rows["Last poll"].startswith("HTTP 200 \u00b7 ok ")
     assert rows["Last error"] == "none"

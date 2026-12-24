@@ -30,6 +30,9 @@ PAUSE = "pause"
 BACK = "back"
 ARROW = "arrow"
 
+# The demo's inline separator; the font has the middle dot.
+SEP = " \u00b7 "
+
 LIST_TITLES = {c.DEVICES: "Devices", c.MENU: "Menu", c.DIAG: "Diagnostics", c.COFFEE: "Buy me a coffee"}
 
 CONN_STATUS = {
@@ -290,7 +293,7 @@ def device_sub(device, connecting):
         return "Active"
     if device.restricted:
         return "Restricted"
-    return device.type if device.supports_volume else "%s - no volume" % device.type
+    return device.type if device.supports_volume else device.type + SEP + "no volume"
 
 
 def device_rows(console):
@@ -340,7 +343,7 @@ def wifi_text(console):
         rssi = console.rssi
         if rssi is None:
             return "Connected"
-        return "%d dBm - %s" % (rssi, wlan.SIGNAL_WORDS[wlan.signal_level(rssi)])
+        return "%d dBm%s%s" % (rssi, SEP, wlan.SIGNAL_WORDS[wlan.signal_level(rssi)])
     if not wifi.configured():
         return "Not configured"
     return "Disconnected" if wifi.ever_failed else "Connecting..."
@@ -349,7 +352,7 @@ def wifi_text(console):
 def battery_text(console):
     if console.battery is None:
         return "-"
-    return "%d%% - %s" % (console.battery, "charging (USB)" if console.usb else "on battery")
+    return "%d%%%s%s" % (console.battery, SEP, "charging (USB)" if console.usb else "on battery")
 
 
 def clock_sync_text(console, now):
@@ -367,7 +370,7 @@ def last_poll_text(console, now):
     success = console.model.last_success_ms
     if success is not None:
         parts.append("ok %s ago" % seconds(now - success))
-    return " - ".join(parts) or "-"
+    return SEP.join(parts) or "-"
 
 
 def next_poll_text(console, now):
@@ -382,7 +385,7 @@ def next_poll_text(console, now):
 def pending_text(console):
     t = console.transport
     if t is not None:
-        return "%s - %s" % (t.kind, "accepted" if t.accepted else "sending")
+        return t.kind + SEP + ("accepted" if t.accepted else "sending")
     if console.vol_pending is not None:
         return "volume %d%%" % console.vol_pending.value
     if console.transfer is not None:
@@ -403,7 +406,7 @@ def diag_rows(console, now):
     else:
         mode = "Live"
     if console.conn == c.RATE:
-        status = "Rate limited - %ds" % console.rate_seconds(now)
+        status = "Rate limited%s%ds" % (SEP, console.rate_seconds(now))
     else:
         status = CONN_STATUS[console.conn]
     return [
