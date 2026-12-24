@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (for example v1.0.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  codeql:
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+  release:
+    name: Build and publish tuftloco.zip
+    needs: [tests, codeql]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      # The app folder for the badge, plus the authorization helper, which
+      # imports the app's token rules from ../tuftloco.
+      - name: Build zip
+        run: |
+          mkdir -p dist
+          zip -r -X "dist/tuftloco-${TAG}.zip" tuftloco tools/auth_helper.py README.md LICENSE \
+            -x '*/__pycache__/*' '*.pyc' '*/.DS_Store' '*/secrets.py'
+          (cd dist && sha256sum "tuftloco-${TAG}.zip" > "tuftloco-${TAG}.zip.sha256")
+          unzip -l "dist/tuftloco-${TAG}.zip"
+
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/tuftloco-*.zip
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "TuftLoco $TAG" --generate-notes
+          fi
