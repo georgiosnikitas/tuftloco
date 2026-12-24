@@ -50,7 +50,7 @@ class Udp:
             try:
                 self.sock.close()
             except OSError:
-                pass
+                pass  # The socket is dropped either way.
             self.sock = None
 
 

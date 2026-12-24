@@ -119,4 +119,4 @@ class Store:
         try:
             self.fs.remove(path)
         except OSError:
-            pass
+            pass  # The rename that follows reports any real failure.

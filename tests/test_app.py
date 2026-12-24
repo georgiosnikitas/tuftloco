@@ -442,7 +442,7 @@ def test_each_live_session_gets_fresh_connections():
     opened = len(badge.platform.secured)
 
     badge.console.set_mode(True)
-    assert "api.spotify.com" in badge.platform.closed
+    assert sorted(badge.platform.closed) == ["accounts.spotify.com", "api.spotify.com", "i.scdn.co"]
     badge.console.set_mode(False)
     badge.run(600)
 

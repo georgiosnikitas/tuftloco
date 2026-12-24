@@ -118,7 +118,7 @@ class Platform:
         try:
             sock.close()
         except NET_ERRORS:
-            pass
+            pass  # A broken socket is as closed as it gets.
 
 
 class Channel:

@@ -306,7 +306,7 @@ def write_private(path: Path, text: str) -> None:
         try:
             temp.unlink()
         except OSError:
-            pass
+            pass  # Keep the original error; a stray temp file is harmless.
         raise
 
 
@@ -318,7 +318,14 @@ def main(
     urlopen: Urlopen = urllib.request.urlopen,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--secrets", type=Path, required=True, help="the badge's secrets.py (created if missing)")
+    parser.add_argument(
+        "--secrets",
+        dest="secrets_path",
+        metavar="PATH",
+        type=Path,
+        required=True,
+        help="the badge's secrets.py (created if missing)",
+    )
     parser.add_argument("--client-id", help="your Spotify app's client ID (prompted for when omitted)")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="loopback callback port (default %(default)s)")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="seconds to wait for authorization")
@@ -330,7 +337,7 @@ def main(
     redirect_uri = f"http://{CALLBACK_HOST}:{args.port}{CALLBACK_PATH}"
 
     try:
-        source, existed = read_secrets(args.secrets)
+        source, existed = read_secrets(args.secrets_path)
         # Fail on a broken secrets.py before the user goes through Spotify.
         update_secrets(source, {})
         try:
@@ -361,10 +368,10 @@ def main(
         token = exchange_code(urlopen, client_id, code, redirect_uri, verifier)
         text = update_secrets(source, {"SPOTIFY_CLIENT_ID": client_id, "SPOTIFY_REFRESH_TOKEN": token})
         try:
-            write_private(args.secrets, text)
+            write_private(args.secrets_path, text)
         except OSError as error:
             reason = error.strerror or type(error).__name__
-            raise HelperError(f"cannot write {args.secrets}: {reason}; the previous file is unchanged") from None
+            raise HelperError(f"cannot write {args.secrets_path}: {reason}; the previous file is unchanged") from None
     except HelperError as error:
         print(f"auth_helper: {error}", file=sys.stderr)
         return 1
@@ -372,7 +379,7 @@ def main(
         print("auth_helper: cancelled", file=sys.stderr)
         return 1
 
-    print(f"Updated {args.secrets}. Eject the drive, reset the badge and open TuftLoco.")
+    print(f"Updated {args.secrets_path}. Eject the drive, reset the badge and open TuftLoco.")
     if not existed:
         print("The file is new: fill in WIFI_SSID, WIFI_PASSWORD, REGION and TIMEZONE too.")
     return 0

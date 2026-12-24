@@ -510,7 +510,7 @@ class Renderer:
                     try:
                         self.art_label = shrink(art, 2 * L.LABEL_R)
                     except MemoryError:
-                        pass
+                        pass  # art_label stays None; the generated label stands in below.
                 label = self.art_label
                 if label is None:
                     # No room for a copy: the generated label stands in.

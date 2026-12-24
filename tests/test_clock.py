@@ -236,6 +236,8 @@ def test_offsets_agree_with_the_tz_database(region, zone_name, zone):
     try:
         tz = zoneinfo.ZoneInfo(zone_name)
     except zoneinfo.ZoneInfoNotFoundError:
+        tz = None
+    if tz is None:
         pytest.skip("no tz data for " + zone_name)
     start = utc_s(2023, 6, 1)
     end = utc_s(2026, 1, 1)

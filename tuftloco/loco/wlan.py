@@ -118,6 +118,6 @@ class WifiSupervisor:
         try:
             self.wlan.disconnect()
         except OSError:
-            pass
+            pass  # Already down; the retry below starts from scratch either way.
         self.state = WAITING
         self.retry_at_ms = now_ms + self.backoff.next_delay_ms(random)
