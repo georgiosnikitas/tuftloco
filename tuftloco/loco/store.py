@@ -1,5 +1,5 @@
-"""What TuftLoco keeps in flash: the theme and Spotify's rotated refresh
-token.
+"""What TuftLoco keeps in flash: the theme, whether the case lights are on,
+and Spotify's rotated refresh token.
 
 Spotify may hand out a new refresh token with any renewal; the old one then
 stops working, so the new one must survive a reboot. The file also records a
@@ -28,7 +28,7 @@ class Store:
         self.path = path
         self.temp = path + ".tmp"
         self.opener = opener
-        self.data = {"theme": MACCHIATO, "token": "", "secret": ""}
+        self.data = {"theme": MACCHIATO, "leds": True, "token": "", "secret": ""}
 
     def load(self):
         """Reads the file (or a finished temp file a crash left behind);
@@ -43,6 +43,10 @@ class Store:
     @property
     def theme(self):
         return self.data["theme"]
+
+    @property
+    def leds(self):
+        return self.data["leds"]
 
     def refresh_token(self, secrets_token):
         """The token to start with: the stored one if it descends from the
@@ -68,6 +72,12 @@ class Store:
         if theme not in THEMES:
             return False
         self.data["theme"] = theme
+        return self.save()
+
+    def save_leds(self, on):
+        if not isinstance(on, bool):
+            return False
+        self.data["leds"] = on
         return self.save()
 
     def save(self):
@@ -99,6 +109,9 @@ class Store:
         theme = data.get("theme")
         if theme in THEMES:
             self.data["theme"] = theme
+        leds = data.get("leds")
+        if isinstance(leds, bool):
+            self.data["leds"] = leds
         token = data.get("token")
         secret = data.get("secret")
         if isinstance(token, str) and isinstance(secret, str):

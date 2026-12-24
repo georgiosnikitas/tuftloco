@@ -43,11 +43,11 @@ def _cubic(p0, p1, p2, p3, out, depth=0):
     until its control points lie within ``TOLERANCE`` of the chord."""
     (x0, y0), (x3, y3) = p0, p3
     dx, dy = x3 - x0, y3 - y0
-    chord = math.sqrt(dx * dx + dy * dy)
+    chord = math.hypot(dx, dy)
     if chord:
         flat = max(abs((p[0] - x0) * dy - (p[1] - y0) * dx) / chord for p in (p1, p2))
     else:
-        flat = max(math.sqrt((p[0] - x0) ** 2 + (p[1] - y0) ** 2) for p in (p1, p2))
+        flat = max(math.hypot(p[0] - x0, p[1] - y0) for p in (p1, p2))
     if flat <= TOLERANCE or depth >= 10:
         out.append(p3)
         return
@@ -133,7 +133,7 @@ def _distance(p, a, b):
     length = dx * dx + dy * dy
     t = 0.0 if not length else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length))
     x, y = a[0] + t * dx - p[0], a[1] + t * dy - p[1]
-    return math.sqrt(x * x + y * y)
+    return math.hypot(x, y)
 
 
 def simplify(points, epsilon):

@@ -115,6 +115,11 @@ def _coffee():
     return (_path(cup, True), _path(handle), _line(5, 1.5, 5, 4), _line(8, 1.5, 8, 4))
 
 
+def _bulb():
+    glass = [(6, 11.5), (6, 10)] + svg_arc((6, 10), 4.5, 4.5, 0, 1, 1, (10, 10)) + [(10, 11.5)]
+    return (_path(glass, True), _line(6.5, 14, 9.5, 14))
+
+
 ICONS = {
     "Speaker": (("rrect", 3.5, 1.5, 9, 13, 2), ("circle", 8, 9.5, 2.5), ("circle", 8, 4.6, 0.8)),
     "Computer": (("rrect", 2.5, 3, 11, 7.5, 1), _line(1, 13, 15, 13)),
@@ -122,6 +127,7 @@ ICONS = {
     "TV": (("rrect", 1.5, 3, 13, 8.5, 1), _line(5, 14, 11, 14)),
     "None": (("circle", 8, 8, 6), _line(4, 12, 12, 4)),
     "Lock": _lock(),
+    "Leds": _bulb(),
     "Theme": _moon(),
     "Diag": (_path([(1, 8), (4, 8), (6, 3), (10, 13), (12, 8), (15, 8)]),),
     "Coffee": _coffee(),

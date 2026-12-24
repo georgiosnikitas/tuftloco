@@ -37,7 +37,32 @@ body {
 /* ---------- Tufty 2350 hardware ---------- */
 
 .rig { flex: 1 1 560px; min-width: 0; max-width: 840px; display: flex; justify-content: center; }
-.rig-scale { width: calc(820px * var(--s, 1)); height: calc(700px * var(--s, 1)); }
+.rig-scale { position: relative; width: calc(820px * var(--s, 1)); height: calc(700px * var(--s, 1)); }
+
+/* The four case lights on the back: their glow spills out around the board. */
+.case-lights {
+  position: absolute;
+  left: 0; top: 0;
+  width: 820px; height: 700px;
+  transform: scale(var(--s, 1));
+  transform-origin: top left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.case-lights .zone {
+  position: absolute;
+  width: 360px; height: 300px;
+  border-radius: 60px;
+  background: rgb(255, 248, 234);
+  box-shadow: 0 0 40px 26px rgba(255, 248, 234, 0.9), 0 0 150px 80px rgba(255, 236, 206, 0.5);
+}
+.case-lights .z1 { left: 14px; top: 14px; } .case-lights .z2 { right: 14px; top: 14px; }
+.case-lights .z3 { left: 14px; bottom: 14px; } .case-lights .z4 { right: 14px; bottom: 14px; }
+.case-lights[data-mode="steady"] { opacity: 1; }
+/* Full to dark and back every 3 s, as on the badge; dimmed, still, without motion. */
+.case-lights[data-mode="pulse"] { opacity: 0.5; animation: breathe 3s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 
 .tufty {
   position: relative;

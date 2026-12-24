@@ -476,8 +476,8 @@ def test_reopening_a_screen_starts_from_its_default_position(live):
 def test_back_unwinds_the_stack_but_never_leaves_now_playing(live):
     console = live.console
     console.hold(b.B)
-    console.step(b.DOWN)
-    console.step(b.DOWN)
+    for _ in range(c.MENU_ITEMS.index(c.DIAG)):
+        console.step(b.DOWN)
     console.click(b.B)
     assert console.stack == [c.NOW, c.MENU, c.DIAG]
     console.click(b.A)
@@ -509,7 +509,7 @@ def test_every_key_has_a_long_press_on_now_playing(live):
     assert all(live.console.has_hold(key) for key in b.KEYS)
 
 
-@pytest.mark.parametrize(("moves", "screen"), [(0, c.DEVICES), (2, c.DIAG), (3, c.COFFEE)])
+@pytest.mark.parametrize(("moves", "screen"), [(0, c.DEVICES), (3, c.DIAG), (4, c.COFFEE)])
 def test_selecting_a_menu_item_opens_its_screen(live, moves, screen):
     console = live.console
     console.hold(b.B)
@@ -1298,6 +1298,7 @@ def test_theme_toggle_is_saved_and_survives_a_restart(rig):
     assert console.theme == st.MACCHIATO
     console.hold(b.B)
     console.step(b.DOWN)
+    console.step(b.DOWN)
     console.click(b.B)
     assert console.screen_id() == c.MENU
     assert console.theme == st.LATTE
@@ -1308,6 +1309,32 @@ def test_theme_toggle_is_saved_and_survives_a_restart(rig):
     assert console.theme == st.MACCHIATO
     assert rig.toast() == ("Theme: Macchiato", c.NEUTRAL)
     assert Rig(rig.fs).console.theme == st.MACCHIATO
+
+
+def test_leds_toggle_is_saved_and_survives_a_restart(rig):
+    console = rig.console
+    assert console.leds is True
+    console.hold(b.B)
+    console.step(b.DOWN)
+    console.click(b.B)
+    assert console.screen_id() == c.MENU
+    assert console.leds is False
+    assert console.theme == st.MACCHIATO
+    assert rig.toast() == ("LEDs: Off", c.NEUTRAL)
+    assert json.loads(rig.fs.files[st.PATH])["leds"] is False
+    assert Rig(rig.fs).console.leds is False
+    console.click(b.B)
+    assert console.leds is True
+    assert rig.toast() == ("LEDs: On", c.NEUTRAL)
+    assert Rig(rig.fs).console.leds is True
+
+
+def test_leds_still_toggle_when_they_cannot_be_saved(rig):
+    rig.fs.fail.add("open_w")
+    rig.console.toggle_leds()
+    assert rig.console.leds is False
+    assert rig.toast() == ("LEDs: Off", c.NEUTRAL)
+    assert st.PATH not in rig.fs.files
 
 
 def test_theme_still_changes_when_it_cannot_be_saved(rig):

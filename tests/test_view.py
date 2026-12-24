@@ -564,17 +564,19 @@ def test_menu_rows(live):
     rows = v.menu_rows(live.console)
     assert [(r.icon, r.label, r.sub, r.selected) for r in rows] == [
         (v.SPEAKER, "Devices", "5 available", False),
-        ("Theme", "Theme", "Macchiato", True),
+        ("Leds", "LEDs", "On", True),
+        ("Theme", "Theme", "Macchiato", False),
         ("Diag", "Diagnostics", "Live", False),
         ("Coffee", "Buy me a coffee", "", False),
     ]
 
 
-def test_menu_rows_follow_theme_and_mode(live):
+def test_menu_rows_follow_leds_theme_and_mode(live):
+    live.console.toggle_leds()
     live.console.toggle_theme()
     live.console.set_mode(True)
     subs = [r.sub for r in v.menu_rows(live.console)]
-    assert subs[1:3] == ["Latte", "Simulator"]
+    assert subs[1:4] == ["Off", "Latte", "Simulator"]
 
 
 @pytest.mark.parametrize(("known", "sub"), [(False, ""), (True, "0 available")])

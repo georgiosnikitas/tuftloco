@@ -7,7 +7,7 @@ import types
 import pytest
 from conftest import Clock, MemFS
 
-from loco import app, roots, sim
+from loco import app, lights, roots, sim
 from loco import buttons as b
 from loco import clock as ck
 from loco import console as c
@@ -456,6 +456,9 @@ def test_each_live_session_gets_fresh_connections():
 class RecordingConsole:
     """Records what App does to the console, in order."""
 
+    # The case lights stay dark without asking about playback.
+    leds = False
+
     def __init__(self, events, screen=c.NOW):
         self.events = events
         self.screen = screen
@@ -497,11 +500,15 @@ class RecordingRenderer:
 
 
 class FakeBadge:
-    def __init__(self):
+    def __init__(self, events=None):
         self.down = set()
         self.level = 80
         self.usb = False
         self.reads = 0
+        self.events = events if events is not None else []
+
+    def caselights(self, level):
+        self.events.append(("lights", level))
 
     def held(self, pin):
         return pin in self.down
@@ -521,18 +528,19 @@ PINS = ((10, b.A), (11, b.B), (12, b.C), (13, b.UP), (14, b.DOWN))
 def frame():
     events = []
     clock = Clock()
-    badge = FakeBadge()
+    badge = FakeBadge(events)
     tufty = app.App(RecordingConsole(events), RecordingRenderer(events), badge, PINS, clock)
     return types.SimpleNamespace(events=events, clock=clock, badge=badge, app=tufty)
 
 
-def test_each_frame_reads_buttons_then_ticks_the_console_then_draws(frame):
+def test_each_frame_reads_buttons_then_ticks_the_console_then_lights_and_draws(frame):
     frame.badge.down = {13}
     frame.app.update()
     assert frame.events == [
         ("battery", 80, False),
         ("step", b.UP),
         ("tick",),
+        ("lights", 0.0),
         ("render", 1000, frozenset({b.UP})),
     ]
 
@@ -572,9 +580,9 @@ def test_held_pins_reach_the_keypad_by_button_name(frame):
     assert ("render", frame.clock.t - 20, frozenset({b.C})) in frame.events
 
 
-def test_stop_stops_the_console(frame):
+def test_stop_puts_the_lights_out_then_stops_the_console(frame):
     frame.app.stop()
-    assert frame.events == [("stop",)]
+    assert frame.events == [("lights", 0.0), ("stop",)]
 
 
 def test_holding_a_on_a_built_badge_opens_the_speakers_screen():
@@ -590,6 +598,34 @@ def test_holding_a_on_a_built_badge_opens_the_speakers_screen():
         tufty.update()
 
     assert built.console.screen_id() == c.DEVICES
+
+
+def test_case_lights_follow_the_simulators_playback_and_the_menu_switch():
+    built = Badge(None)
+    built.console.set_mode(True)
+    badge = FakeBadge()
+    tufty = app.App(built.console, RecordingRenderer([]), badge, PINS, built.clock)
+
+    def run(ms):
+        start = len(badge.events)
+        for _ in range(ms // 20):
+            built.clock.advance(20)
+            tufty.update()
+        return [level for _, level in badge.events[start:]]
+
+    assert run(1000)[-1] == 1.0
+    built.console.click(b.B)
+    breath = run(lights.PULSE_MS + 2000)
+    assert not built.console.is_playing()
+    assert 0.9 < breath[0] < 1.0
+    assert min(breath) < 0.01
+    assert breath[-1] > 0.5
+
+    built.console.hold(b.B)
+    built.console.step(b.DOWN)
+    built.console.click(b.B)
+    assert run(1000) == [0.0]
+    assert not built.console.leds
 
 
 def test_stop_closes_live_connections_and_the_ntp_socket():

@@ -929,11 +929,13 @@ class TestMenu:
         s = rig.frame()
         title = text_op(s, "Menu")
         assert title.x == L.LIST_X + 2
-        for label in ("Devices", "Theme", "Diagnostics", "Buy me a coffee"):
+        for label in ("Devices", "LEDs", "Theme", "Diagnostics", "Buy me a coffee"):
             assert text_op(s, label).pen == ui_pen(MACCHIATO, "text")
-        for sub in ("6 available", "Macchiato", "Simulator"):
+        for sub in ("6 available", "On", "Macchiato", "Simulator"):
             assert text_op(s, sub)
-        assert row_tops(s) == [L.LIST_Y + i * L.ROW_PITCH for i in range(4)]
+        # All five rows fit the list without scrolling.
+        assert row_tops(s) == [L.LIST_Y + i * L.ROW_PITCH for i in range(5)]
+        assert row_tops(s)[-1] + L.ROW_H <= L.LIST_Y + L.LIST_H
         (ring,) = rrects(s, L.LIST_W, L.ROW_H)[2:3]
         assert ring.shape.stroke_args[1] == render.OUTER
         assert ring.pen == ui_pen(MACCHIATO, "lavender")

@@ -18,6 +18,7 @@
   const CONFIRM_MS = 10000;
   const TOAST_MS = 2100;
   const THEME_KEY = "tuftloco-theme";
+  const LEDS_KEY = "tuftloco-leds";
 
   const $ = (id) => document.getElementById(id);
   const now = () => performance.now();
@@ -58,6 +59,7 @@
     TV: '<svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="8.5" rx="1"/><path d="M5 14h6"/></svg>',
     None: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M4 12 12 4"/></svg>',
     Lock: '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+    Leds: '<svg viewBox="0 0 16 16"><path d="M6 11.5V10A4.5 4.5 0 1 1 10 10v1.5z"/><path d="M6.5 14h3"/></svg>',
     Menu: '<svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10"/></svg>',
     Theme: '<svg viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></svg>',
     Diag: '<svg viewBox="0 0 16 16"><path d="M1 8h3l2-5 4 10 2-5h3"/></svg>',
@@ -341,6 +343,13 @@
       return "macchiato";
     }
   };
+  const loadLeds = () => {
+    try {
+      return localStorage.getItem(LEDS_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  };
 
   const ui = {
     mode: "live",
@@ -349,6 +358,7 @@
     sel: { devices: 0, menu: 0 },
     scroll: { diag: 0 },
     theme: loadTheme(),
+    leds: loadLeds(), // the four case lights on the back
     conn: "connecting", // connecting | ok | wifi | spotify | auth | rate
     everOk: false,
     lastErr: null,
@@ -802,6 +812,17 @@
   }
   const toggleTheme = () => setTheme(ui.theme === "latte" ? "macchiato" : "latte");
 
+  function toggleLeds() {
+    ui.leds = !ui.leds;
+    try {
+      localStorage.setItem(LEDS_KEY, ui.leds ? "on" : "off");
+    } catch {
+      /* private mode: the setting just won't persist */
+    }
+    toast(`LEDs: ${ui.leds ? "On" : "Off"}`);
+    render();
+  }
+
   // ---------------------------------------------------------------- screens
 
   function open(name) {
@@ -823,6 +844,7 @@
     const n = ui.snap?.devices?.length ?? 0;
     return [
       { id: "devices", icon: ICONS.Speaker, label: "Devices", sub: ui.snap ? `${n} available` : "" },
+      { id: "leds", icon: ICONS.Leds, label: "LEDs", sub: ui.leds ? "On" : "Off" },
       { id: "theme", icon: ICONS.Theme, label: "Theme", sub: ui.theme === "latte" ? "Latte" : "Macchiato" },
       { id: "diag", icon: ICONS.Diag, label: "Diagnostics", sub: ui.mode === "live" ? "Live" : "Simulator" },
       { id: "coffee", icon: ICONS.Coffee, label: "Buy me a coffee", sub: "" },
@@ -831,7 +853,8 @@
 
   function menuSelect() {
     const item = menuItems()[ui.sel.menu];
-    if (item.id === "theme") toggleTheme();
+    if (item.id === "leds") toggleLeds();
+    else if (item.id === "theme") toggleTheme();
     else open(item.id);
     render();
   }
@@ -1004,6 +1027,10 @@
       toggleTheme();
       return;
     }
+    if (e.key === "l" || e.key === "L") {
+      toggleLeds();
+      return;
+    }
     const btn = KEYMAP[e.key];
     if (!btn) return;
     e.preventDefault();
@@ -1071,6 +1098,20 @@
     if (ui.conn === "connecting" || ui.conn === "rate") return "peach";
     if (!ui.snap?.device || !playback()) return "mauve";
     return isPlaying() ? "green" : "peach";
+  }
+
+  // The case lights follow the same confirmed playback as the header LED:
+  // steady while playing, breathing while paused, dark otherwise.
+  function lightsMode() {
+    if (!ui.leds || !["ok", "rate"].includes(ui.conn)) return "off";
+    if (!ui.snap?.device || !playback()) return "off";
+    return isPlaying() ? "steady" : "pulse";
+  }
+
+  function caseLights() {
+    const el = $("case-lights");
+    const mode = lightsMode();
+    if (el.dataset.mode !== mode) el.dataset.mode = mode;
   }
 
   function nowView() {
@@ -1267,6 +1308,7 @@
   function render() {
     $("screen").dataset.theme = ui.theme;
     header();
+    caseLights();
     const name = screen();
     $("view-now").hidden = name !== "now";
     $("view-list").hidden = name === "now";

@@ -50,9 +50,10 @@ SUCCESS = "success"
 PENDING = "pending"
 ERROR = "error"
 
-# Menu rows: the items are the screens they open, except the theme.
+# Menu rows: the items are the screens they open, except the two toggles.
+LEDS = "leds"
 THEME = "theme"
-MENU_ITEMS = (DEVICES, THEME, DIAG, COFFEE)
+MENU_ITEMS = (DEVICES, LEDS, THEME, DIAG, COFFEE)
 
 # What a press asks for, for block_reason.
 TRANSPORT = "transport"
@@ -152,6 +153,8 @@ class Console:
         self.clock = clock
         self.local_time = local_time if local_time is not None else _no_time
         self.theme = store.theme
+        # Whether the case lights may show playback; ``lights`` drives them.
+        self.leds = store.leds
         self.stack = [NOW]
         self.selection = {DEVICES: 0, MENU: 0}
         self.diag_scroll = 0
@@ -635,6 +638,13 @@ class Console:
         self._start(self.make_engine(simulated))
         self.show("Simulator mode - no commands reach Spotify" if simulated else "Live mode")
 
+    def toggle_leds(self):
+        on = not self.leds
+        self.leds = on
+        # As with the theme, a failed write only loses it at the next start.
+        self.store.save_leds(on)
+        self.show("LEDs: On" if on else "LEDs: Off")
+
     def toggle_theme(self):
         theme = st.MACCHIATO if self.theme == st.LATTE else st.LATTE
         self.theme = theme
@@ -708,7 +718,9 @@ class Console:
                 self.transfer_to(devices[self.selected_index(DEVICES)])
         elif screen == MENU and key == b.B:
             item = MENU_ITEMS[self.selected_index(MENU)]
-            if item == THEME:
+            if item == LEDS:
+                self.toggle_leds()
+            elif item == THEME:
                 self.toggle_theme()
             else:
                 self.open(item)

@@ -3,12 +3,12 @@
 ``build`` wires the modules to what the badge provides. The entry module
 (``tuftloco/__init__.py``) passes the real MicroPython objects; the tests
 pass fakes. ``App.update`` is the firmware's per-frame callback: it reads
-the buttons, advances the console and draws.
+the buttons, advances the console, sets the case lights and draws.
 """
 
 from loco import artwork as art
 from loco import buttons as b
-from loco import config, engine, net, roots, sim, timesync, tokens, upstream, wlan
+from loco import config, engine, lights, net, roots, sim, timesync, tokens, upstream, wlan
 from loco import console as c
 from loco import store as st
 
@@ -75,18 +75,19 @@ def build(secrets, clock, random, local_time, set_clock, wlan_if, udp, platform,
 
 
 class App:
-    """One frame: buttons, then the console, then the screen."""
+    """One frame: buttons, then the console, then the lights and the screen."""
 
     def __init__(self, console, renderer, badge, pins, clock):
         """``pins`` pairs each button pin with its name in ``buttons``;
-        ``badge`` provides ``held(pin)``, ``battery_level()`` and
-        ``usb_connected()``."""
+        ``badge`` provides ``held(pin)``, ``battery_level()``,
+        ``usb_connected()`` and ``caselights(level)``."""
         self.console = console
         self.renderer = renderer
         self.badge = badge
         self.pins = pins
         self.clock = clock
         self.keypad = b.Keypad(console)
+        self.lights = lights.CaseLights(badge)
         self.battery_due_ms = None
 
     def held(self):
@@ -100,9 +101,11 @@ class App:
         held = self.held()
         self.keypad.update(held, now)
         self.console.tick()
+        self.lights.update(self.console, now)
         self.renderer.render(self.console, now, held)
 
     def stop(self):
-        """Closes the connections; the firmware resets the badge next, so
-        this has to be quick."""
+        """Puts the lights out and closes the connections; the firmware
+        resets the badge next, so this has to be quick."""
+        self.lights.off()
         self.console.stop()

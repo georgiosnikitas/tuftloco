@@ -21,7 +21,7 @@ SPEAKER = "Speaker"
 DEVICE_ICONS = ("Speaker", "Computer", "Smartphone", "TV")
 NO_DEVICE = "None"
 LOCK = "Lock"
-MENU_ICONS = {c.DEVICES: SPEAKER, c.THEME: "Theme", c.DIAG: "Diag", c.COFFEE: "Coffee"}
+MENU_ICONS = {c.DEVICES: SPEAKER, c.LEDS: "Leds", c.THEME: "Theme", c.DIAG: "Diag", c.COFFEE: "Coffee"}
 
 PREV = "prev"
 NEXT = "next"
@@ -278,11 +278,18 @@ def menu_rows(console):
     selected = console.selected_index(c.MENU)
     subs = {
         c.DEVICES: "%d available" % len(console.devices()) if devices_listed(console) else "",
+        c.LEDS: "On" if console.leds else "Off",
         c.THEME: "Latte" if console.theme == st.LATTE else "Macchiato",
         c.DIAG: "Simulator" if console.simulated else "Live",
         c.COFFEE: "",
     }
-    labels = {c.DEVICES: "Devices", c.THEME: "Theme", c.DIAG: "Diagnostics", c.COFFEE: "Buy me a coffee"}
+    labels = {
+        c.DEVICES: "Devices",
+        c.LEDS: "LEDs",
+        c.THEME: "Theme",
+        c.DIAG: "Diagnostics",
+        c.COFFEE: "Buy me a coffee",
+    }
     return [Row(MENU_ICONS[item], labels[item], subs[item], i == selected) for i, item in enumerate(c.MENU_ITEMS)]
 
 

@@ -52,7 +52,7 @@ def test_fingerprint_keeps_leading_zeros():
 def test_save_writes_the_state_as_json_and_leaves_no_temp_file(fs):
     store = make(fs)
     assert store.save_theme(st.LATTE)
-    assert stored(fs) == {"theme": st.LATTE, "token": "", "secret": ""}
+    assert stored(fs) == {"theme": st.LATTE, "leds": True, "token": "", "secret": ""}
     assert TEMP not in fs.files
 
 
@@ -194,7 +194,7 @@ def test_load_ignores_a_corrupt_or_non_object_file(fs, bad):
     fs.files[PATH] = bad
     store = make(fs)
     assert not store.load()
-    assert store.data == {"theme": st.MACCHIATO, "token": "", "secret": ""}
+    assert store.data == {"theme": st.MACCHIATO, "leds": True, "token": "", "secret": ""}
 
 
 def test_load_falls_back_to_the_temp_file_when_the_file_is_corrupt(fs):
@@ -244,6 +244,42 @@ def test_load_adopts_only_well_formed_fields(fs, data, theme, token, secret):
     assert (store.theme, store.data["token"], store.data["secret"]) == (theme, token, secret)
 
 
+@pytest.mark.parametrize(
+    ("data", "leds"),
+    [
+        pytest.param({"theme": st.LATTE}, True, id="file-from-before-the-setting"),
+        pytest.param({"leds": False}, False, id="off"),
+        pytest.param({"leds": True}, True, id="on"),
+        pytest.param({"leds": 0}, True, id="number"),
+        pytest.param({"leds": "off"}, True, id="string"),
+        pytest.param({"leds": None}, True, id="null"),
+    ],
+)
+def test_load_adopts_only_a_true_or_false_leds_setting(fs, data, leds):
+    fs.files[PATH] = json.dumps(data)
+    store = make(fs)
+    assert store.load()
+    assert store.leds is leds
+
+
+def test_leds_setting_is_saved_and_read_back(fs):
+    store = make(fs)
+    assert store.leds is True
+    assert store.save_leds(False)
+    assert stored(fs)["leds"] is False
+    again = make(fs)
+    again.load()
+    assert again.leds is False
+
+
+@pytest.mark.parametrize("bad", [0, 1, "on", None])
+def test_save_leds_refuses_anything_but_true_or_false(fs, bad):
+    store = make(fs)
+    assert not store.save_leds(bad)
+    assert store.leds is True
+    assert PATH not in fs.files
+
+
 # -- refresh token binding
 
 
@@ -261,7 +297,7 @@ def test_a_new_secrets_token_wins_over_the_stored_one(fs):
     store.load()
     assert store.refresh_token(SECRET_B) == SECRET_B
     store.bind(SECRET_B)
-    assert store.data == {"theme": st.MACCHIATO, "token": "", "secret": st.fingerprint(SECRET_B)}
+    assert store.data == {"theme": st.MACCHIATO, "leds": True, "token": "", "secret": st.fingerprint(SECRET_B)}
     assert store.refresh_token(SECRET_B) == SECRET_B
 
 
@@ -315,4 +351,4 @@ def test_boot_sequence_across_a_rotation_and_a_reauthorization(fs):
     store.bind(SECRET_B)
     assert store.refresh_token(SECRET_B) == SECRET_B
     assert store.save_theme(st.LATTE)
-    assert stored(fs) == {"theme": st.LATTE, "token": "", "secret": st.fingerprint(SECRET_B)}
+    assert stored(fs) == {"theme": st.LATTE, "leds": True, "token": "", "secret": st.fingerprint(SECRET_B)}

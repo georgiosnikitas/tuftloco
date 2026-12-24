@@ -45,6 +45,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 - **Status bar:** shows, from left to right, Wi-Fi signal, battery and a 24-hour clock, next to the speaker that is playing.
 - **Clear states:** connecting, Wi-Fi down, missing setup, revoked authorization, rate limiting, idle, no active device, no devices, restricted speakers and devices without volume control. Each one has its own message.
 - **Resilient polling:** checks playback every 2.5 s and devices every 10 s. Polls never overlap. When Spotify or the network fails, it backs off up to 60 s and honours Spotify's `Retry-After`. It rejoins a lost Wi-Fi network on its own.
+- **Case lights:** the four lights on the back of the badge glow steadily at full brightness while Spotify plays, and breathe slowly from full to dark and back, every 3 s, while it is paused. They stay dark when Spotify has no track loaded, no speaker is active, or TuftLoco is connecting or can't reach Spotify. While Spotify is rate-limiting, they keep showing the last playback state. Switch them off or on from the menu; the setting is remembered across restarts.
 - **Themes:** [Catppuccin](https://catppuccin.com) Macchiato (dark) or Latte (light), remembered across restarts.
 - **Diagnostics:** mode, connection status, Wi-Fi dBm, battery, clock source, last and next poll, pending commands, the last error and a scrolling log.
 - **Simulator:** a built-in fake Spotify account, so you can try every screen without an account or network.
@@ -97,7 +98,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
    - Leave out any `__pycache__` folder; the badge does not use it.
 7. **Eject the disk** safely. The badge restarts into its launcher; open **TuftLoco**. HOME leaves the app, as in every Badgeware app.
 
-**Updating:** replace the `tuftloco` folder in `apps` with the new one. Your theme and Spotify authorization live in `/state/tuftloco.json`, outside the app folder, so they carry over.
+**Updating:** replace the `tuftloco` folder in `apps` with the new one. Your theme, case-light setting and Spotify authorization live in `/state/tuftloco.json`, outside the app folder, so they carry over.
 
 ## Controls
 
@@ -122,6 +123,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 - **Devices** (hold A): the speakers on your account, each with an icon for speaker, computer, phone or TV, and the active one marked. B moves playback to the selected speaker.
 - **Menu** (hold B):
   - Devices
+  - LEDs (On / Off): the case lights on the back
   - Theme (Macchiato / Latte)
   - Diagnostics
   - Buy me a coffee
@@ -174,6 +176,7 @@ The **Demo lab** panel plays the part of Spotify, the network and other listener
 - inject faults: Wi-Fi down, Spotify 5xx errors, a revoked token, dropped or rejected commands, and 429 rate limiting
 - change the latency
 - set the badge's Wi-Fi signal, battery level and USB power
+- watch the case lights, drawn as a glow around the badge
 - have "someone else" skip, pause, change the volume or move playback
 
 Keys:
@@ -186,6 +189,7 @@ Keys:
 | `↑` / `↓` | Up / Down |
 | `M` | mute |
 | `T` | theme |
+| `L` | case lights on / off |
 | `Esc` | back |
 
 ## Development
