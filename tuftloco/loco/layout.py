@@ -22,24 +22,24 @@ BOLD_SHIFT = 0.4
 
 # Type sizes, as the demo's CSS sets them.
 BRAND_SIZE = 10.5
-SIM_SIZE = 8
-OUT_SIZE = 9.5
-PCT_SIZE = 9
-CLOCK_SIZE = 10
-VOL_SIZE = 9.5
+SIM_SIZE = 9
+OUT_SIZE = 10
+PCT_SIZE = 10
+CLOCK_SIZE = 11
+VOL_SIZE = 11
 TITLE_SIZE = 14
-CHIP_SIZE = 8
-ARTIST_SIZE = 11
-TIME_SIZE = 9.5
+CHIP_SIZE = 9
+ARTIST_SIZE = 12
+TIME_SIZE = 11
 FAIL_SIZE = 8
-KEY_LETTER_SIZE = 9.5
-KEY_TEXT_SIZE = 10.5
-LIST_TITLE_SIZE = 12
-BADGE_SIZE = 8.5
-ROW_SIZE = 11
-SUB_SIZE = 8.5
-EMPTY_SIZE = 9.5
-TOAST_SIZE = 9.5
+KEY_LETTER_SIZE = 10.5
+KEY_TEXT_SIZE = 12
+LIST_TITLE_SIZE = 13
+BADGE_SIZE = 10
+ROW_SIZE = 12
+SUB_SIZE = 10
+EMPTY_SIZE = 11
+TOAST_SIZE = 10.5
 
 # The header.
 HEADER_H = 24
@@ -92,7 +92,7 @@ TITLE_MIDDLE = META_Y + 17 / 2
 # The chip's text with 2 px of padding and a 1 px border above and below,
 # on whole pixels so the border stays crisp.
 CHIP_H = CHIP_SIZE + 6
-CHIP_Y = 142
+CHIP_Y = 141
 CHIP_MIDDLE = CHIP_Y + CHIP_H / 2
 ARTIST_TOP = META_Y + TITLE_ROW_H + 1
 ARTIST_MIDDLE = ARTIST_TOP + ARTIST_SIZE * NORMAL_LINE / 2
@@ -289,8 +289,33 @@ def wrap(text, width, measure, break_all=False):
     return lines
 
 
+def balance(text, width, measure):
+    """``text`` wrapped like :func:`wrap`, in as few lines but as even as
+    they can be, as CSS's ``text-wrap: balance`` does: no word left alone
+    on the last line when moving words up evens the lines out."""
+    lines = wrap(text, width, measure)
+    if len(lines) < 2:
+        return lines
+    # The narrowest width still taking no more lines, to a tenth of a pixel,
+    # but never narrower than the widest word: no word is broken to even out.
+    low = 0
+    for word in text.split():
+        low = max(low, measure(word))
+    low = min(low, width)
+    if len(wrap(text, low, measure)) == len(lines):
+        return wrap(text, low, measure)
+    high = width
+    while high - low > 0.1:
+        middle = (low + high) / 2
+        if len(wrap(text, middle, measure)) > len(lines):
+            low = middle
+        else:
+            high = middle
+    return wrap(text, high, measure)
+
+
 # The diagnostics: a banner, the readings, then the event log.
-DIAG_SIZE = 9.5
+DIAG_SIZE = 10
 DIAG_LINE = DIAG_SIZE * NORMAL_LINE
 DIAG_GAP = 2
 DIAG_VALUE_X = LIST_X + 62 + 6
@@ -299,7 +324,7 @@ BLOCK_PAD_Y = 4
 BLOCK_PAD_X = 6
 BLOCK_MARGIN = 4
 BLOCK_TEXT_W = LIST_W - 2 * BLOCK_PAD_X
-LOG_SIZE = 8
+LOG_SIZE = 9
 LOG_LINE = LOG_SIZE * 1.4
 
 
@@ -327,9 +352,9 @@ QR_CARD_X = 14
 QR_MODULE = 3
 COFFEE_X = QR_CARD_X + QR_CARD + 12
 COFFEE_W = W - PAD - 6 - COFFEE_X
-COFFEE_LEAD = 12
-COFFEE_BODY = 9.5
-COFFEE_URL = 9
+COFFEE_LEAD = 13
+COFFEE_BODY = 11
+COFFEE_URL = 10
 COFFEE_LINE = 1.35
 COFFEE_URL_LINE = 1.3
 COFFEE_GAP = 6

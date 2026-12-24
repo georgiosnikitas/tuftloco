@@ -293,6 +293,33 @@ class TestWrap:
         assert layout.wrap("WWW iii", 4, wide) == ["WW", "W", "iii"]
 
 
+class TestBalance:
+    @pytest.mark.parametrize(("text", "width"), [("hello world", 20), ("", 5), ("hello", 3)])
+    def test_wraps_as_wrap_does_when_nothing_can_even_out(self, text, width):
+        assert layout.balance(text, width, chars) == layout.wrap(text, width, chars)
+
+    def test_evens_out_a_lone_last_word(self):
+        assert layout.wrap("aa bb cc dd ee", 11, chars) == ["aa bb cc dd", "ee"]
+        assert layout.balance("aa bb cc dd ee", 11, chars) == ["aa bb cc", "dd ee"]
+
+    def test_never_breaks_a_word_to_even_out(self):
+        assert layout.balance("abcdefgh i jk", 10, chars) == ["abcdefgh", "i jk"]
+
+    def test_a_word_wider_than_the_line_breaks_as_wrap_does(self):
+        assert layout.balance("abcdefghij k", 4, chars) == ["abcd", "efgh", "ij k"]
+
+    def test_lines_without_words_stay_as_they_are(self):
+        assert layout.balance("\n", 5, chars) == ["", ""]
+
+    @pytest.mark.parametrize("width", [12, 20, 31, 45])
+    def test_keeps_the_line_count_and_every_word(self, width):
+        text = "No devices found - open Spotify on your phone, computer, or speaker."
+        lines = layout.balance(text, width, chars)
+        assert len(lines) == len(layout.wrap(text, width, chars))
+        assert all(chars(line) <= width for line in lines)
+        assert " ".join(lines) == text
+
+
 class TestDiagnostics:
     def test_readings_add_a_gap_between_lines(self):
         assert layout.readings_height(1) == pytest.approx(layout.DIAG_LINE)

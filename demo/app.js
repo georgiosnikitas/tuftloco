@@ -1182,7 +1182,7 @@
         <a class="qr" href="${COFFEE_URL}" target="_blank" rel="noopener" aria-label="Buy me a coffee (opens ${esc(COFFEE_URL.replace("https://", ""))})">${qrSvg(COFFEE_QR)}</a>
         <div class="coffee-text">
           <p class="coffee-lead">Enjoying TuftLoco?</p>
-          <p>Scan with your phone to buy me a coffee.</p>
+          <p class="coffee-body">Scan with your phone to buy me a coffee.</p>
           <p class="coffee-url">${esc(COFFEE_URL.replace("https://", ""))}</p>
         </div></div>`;
     }

@@ -1062,6 +1062,14 @@ class TestDevices:
         words = " ".join(op.text for op in s.of("text") if op.size == L.EMPTY_SIZE and L.LIST_Y < op.y < L.KEY_Y)
         assert words == c.CONN_TEXT[c.SETUP]
 
+    def test_empty_card_lines_are_balanced(self, rig):
+        rig.console.model.devices = []
+        rig.console.engine.devices_known = lambda: True
+        rig.console.open(c.DEVICES)
+        s = rig.frame()
+        lines = [op.text for op in s.of("text") if op.size == L.EMPTY_SIZE and L.LIST_Y < op.y < L.KEY_Y]
+        assert lines == ["No devices found - open Spotify on", "your phone, computer, or speaker."]
+
 
 class TestDiagnostics:
     def test_readings_without_a_banner_when_connected(self, rig):
@@ -1096,7 +1104,8 @@ class TestDiagnostics:
         rig.console.diag_scroll = 100_000
         s = rig.frame()
         pieces = [op for op in s.of("text") if op.size == L.LOG_SIZE and "xxx" in op.text]
-        assert len(pieces) == 3
+        assert len(pieces) > 1
+        assert "".join(op.text for op in pieces).count("x") == 200
         assert all(right_edge(op) <= L.LIST_X + L.BLOCK_PAD_X + L.BLOCK_TEXT_W for op in pieces)
 
     def test_scrolling_is_bounded_by_the_content(self, rig):
@@ -1138,6 +1147,12 @@ class TestCoffee:
         for op in [lead, *body, *url[::2]]:
             assert op.x == L.COFFEE_X
             assert right_edge(op, op.size != L.COFFEE_BODY) <= L.COFFEE_X + L.COFFEE_W + 1e-9
+
+    def test_body_lines_are_balanced(self, rig):
+        rig.console.open(c.COFFEE)
+        s = rig.frame()
+        body = [op.text for op in s.of("text") if op.size == L.COFFEE_BODY and op.x == L.COFFEE_X]
+        assert body == ["Scan with your phone", "to buy me a coffee."]
 
     def test_no_scroll_hint_or_list_clip(self, rig):
         rig.console.open(c.COFFEE)
@@ -1202,14 +1217,33 @@ class TestToast:
         assert text.x == pytest.approx(x + 9)
         assert right_edge(text, bold=True) == pytest.approx(x + w - 9)
 
-    def test_long_text_is_cut_to_fit(self, rig):
-        rig.console.show("Couldn't reach Spotify. " * 5)
+    def test_two_lines_are_balanced_centred_and_fill_the_toast(self, rig):
+        rig.console.show("Previous didn't go through - that speaker can't be controlled from here.", c.ERROR)
         s = rig.frame_after(motion.FADE_MS)
         (box,) = toast_box(s)
-        (text, _) = [op for op in s.of("text") if op.text.startswith("Couldn't")]
-        assert text.text.endswith("...")
-        assert width(text.text, L.TOAST_SIZE, True) <= render.TOAST_ROOM
-        assert box.shape.args[0] >= 0
+        x, y, w, h = box.shape.args[:4]
+        line_h = L.TOAST_SIZE * L.NORMAL_LINE
+        assert (x, w) == (10, 300)
+        assert h == pytest.approx(2 * line_h + 8)
+        lines = [op for op in s.of("text") if op.size == L.TOAST_SIZE and 30 < op.y < 70][::2]
+        assert [op.text for op in lines] == [
+            "Previous didn't go through - that",
+            "speaker can't be controlled from here.",
+        ]
+        for i, op in enumerate(lines):
+            assert (op.x + right_edge(op, bold=True)) / 2 == pytest.approx(L.W / 2)
+            assert op.y == pytest.approx(L.text_top(L.line_middle(y + 4 + i * line_h, L.TOAST_SIZE), L.TOAST_SIZE))
+
+    def test_more_than_two_lines_keep_two_and_cut_the_rest(self, rig):
+        text = "Couldn't reach Spotify. " * 5
+        rig.console.show(text)
+        s = rig.frame_after(motion.FADE_MS)
+        (box,) = toast_box(s)
+        assert box.shape.args[3] == pytest.approx(2 * L.TOAST_SIZE * L.NORMAL_LINE + 8)
+        first, second = [op.text for op in s.of("text") if op.size == L.TOAST_SIZE and 30 < op.y < 70][::2]
+        assert first == L.wrap(text, render.TOAST_ROOM, lambda t: width(t, L.TOAST_SIZE, True))[0]
+        assert second.endswith("...")
+        assert all(width(line, L.TOAST_SIZE, True) <= render.TOAST_ROOM for line in (first, second))
 
     def test_drawn_over_the_keys_last(self, rig):
         rig.console.show("Hello")
@@ -1225,6 +1259,9 @@ class TestToast:
         rig.console.show("Hello there")
         rig.frame()
         assert len(pv.image.created) == made + 1
+        rig.console.show("Couldn't reach Spotify. " * 3)
+        rig.frame()
+        assert len(pv.image.created) == made + 2
 
     def test_a_replacement_shows_at_once(self, rig):
         rig.console.show("Hello")

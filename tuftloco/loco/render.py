@@ -299,14 +299,20 @@ class Renderer:
             self.fits[key] = line
         return line
 
-    def wrap(self, text, size, width, bold=False, break_all=False):
-        key = (text, size, width, bold, break_all)
+    def wrap(self, text, size, width, bold=False, break_all=False, balanced=False):
+        """``text`` made printable and wrapped to ``width``; ``balanced``
+        evens the lines out, as CSS's ``text-wrap: balance`` does."""
+        key = (text, size, width, bold, break_all, balanced)
         lines = self.wraps.get(key)
         if lines is None:
             if len(self.wraps) > CACHE_LIMIT:
                 self.wraps = {}
             line = typeset.printable(text)
-            lines = L.wrap(line, width, lambda t: self.width(t, size, bold), break_all)
+
+            def measure(t):
+                return self.width(t, size, bold)
+
+            lines = L.balance(line, width, measure) if balanced else L.wrap(line, width, measure, break_all)
             self.wraps[key] = lines
         return lines
 
@@ -951,7 +957,7 @@ class Renderer:
 
     def paint_empty(self, text):
         s = self.screen
-        lines = self.wrap(text, L.EMPTY_SIZE, 277.4)
+        lines = self.wrap(text, L.EMPTY_SIZE, 277.4, balanced=True)
         line_h = L.EMPTY_SIZE * L.NORMAL_LINE
         h = 28 + 2.6 + len(lines) * line_h
         y = L.LIST_Y + 8
@@ -1013,7 +1019,7 @@ class Renderer:
         s.blit(self.qr_card(), vec2(L.QR_CARD_X, top))
         s.pen = pens["line"]
         s.shape(shape.rounded_rectangle(L.QR_CARD_X, top, L.QR_CARD, L.QR_CARD, 8).stroke(1, OUTER))
-        body = self.wrap(COFFEE_BODY_TEXT, L.COFFEE_BODY, L.COFFEE_W)
+        body = self.wrap(COFFEE_BODY_TEXT, L.COFFEE_BODY, L.COFFEE_W, balanced=True)
         url = self.wrap(COFFEE_URL_TEXT, L.COFFEE_URL, L.COFFEE_W, True, True)
         lead_top, body_top, url_top = L.coffee_tops(len(body), len(url))
         x = L.COFFEE_X
@@ -1041,18 +1047,35 @@ class Renderer:
         if opacity <= 0:
             return
         s = self.screen
-        text = self.fit(toast.text, L.TOAST_SIZE, TOAST_ROOM, True)
-        w = self.width(text, L.TOAST_SIZE, True) + 18
-        h = L.TOAST_SIZE * L.NORMAL_LINE + 8
+        size = L.TOAST_SIZE
+        lines = self.toast_lines(toast.text)
+        # One line hugs its text; two fill the toast's whole 300 px.
+        w = (TOAST_ROOM if len(lines) > 1 else self.width(lines[0], size, True)) + 18
+        line_h = size * L.NORMAL_LINE
+        h = len(lines) * line_h + 8
         x = (L.W - w) / 2
         y = 30 + dy
         s.alpha = round(255 * opacity)
-        # Toasts come one at a time, so only the latest width's shadow is kept.
-        if self.toast_shadow is None or self.toast_shadow[0] != int(w):
+        # Toasts come one at a time, so only the latest size's shadow is kept.
+        key = (int(w), h)
+        if self.toast_shadow is None or self.toast_shadow[0] != key:
             self.toast_shadow = None
-            self.toast_shadow = (int(w), shadow(int(w), h, 10, 16, 115))
+            self.toast_shadow = (key, shadow(int(w), h, 10, 16, 115))
         self.blit_shadow(self.toast_shadow[1], x, y + 6)
         s.pen = self.pens[theme.TONES.get(toast.tone, "mauve")]
         s.shape(shape.rounded_rectangle(x, y, w, h, 10))
-        self.text(text, x + 9, y + h / 2, L.TOAST_SIZE, self.pens["on_accent"], True)
+        for i, line in enumerate(lines):
+            line_x = (L.W - self.width(line, size, True)) / 2
+            self.text(line, line_x, L.line_middle(y + 4 + i * line_h, size), size, self.pens["on_accent"], True)
         s.alpha = 255
+
+    def toast_lines(self, text):
+        """The toast's text, centred: one line, or two balanced ones; text
+        needing more keeps its first line and cuts the rest with "..."."""
+        size = L.TOAST_SIZE
+        lines = self.wrap(text, size, TOAST_ROOM, True)
+        if len(lines) == 2:
+            return self.wrap(text, size, TOAST_ROOM, True, balanced=True)
+        if len(lines) > 2:
+            return [lines[0], self.fit(" ".join(lines[1:]), size, TOAST_ROOM, True)]
+        return lines
