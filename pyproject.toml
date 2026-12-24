@@ -1,6 +1,6 @@
 [project]
 name = "tuftloco"
-version = "1.0.0"
+version = "1.0.1"
 description = "A Spotify remote for the Pimoroni Tufty 2350"
 license = "MIT"
 requires-python = ">=3.10"

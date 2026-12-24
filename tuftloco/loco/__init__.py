@@ -8,4 +8,4 @@ file system as parameters, so tests pass fakes. The package's parent module
 wires the real hardware in.
 """
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
