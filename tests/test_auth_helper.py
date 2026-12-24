@@ -361,6 +361,7 @@ def test_main_authorizes_and_updates_secrets(tmp_path, capsys):
     out = capsys.readouterr()
     assert TOKEN not in out.out + out.err
     assert "The file is new" not in out.out
+    assert [p.name for p in tmp_path.iterdir()] == ["secrets.py"]
 
 
 def test_main_creates_secrets_from_the_template_and_prints_the_url_without_a_browser(tmp_path, capsys):
@@ -389,6 +390,36 @@ def test_main_stops_before_spotify_when_secrets_is_broken(tmp_path, capsys):
     assert code == 1
     assert "not valid Python" in capsys.readouterr().err
     assert path.read_text() == "WIFI_SSID = (\n"
+
+
+def test_main_stops_before_spotify_when_the_drive_path_is_wrong(tmp_path, capsys):
+    path = tmp_path / "Tufty2350" / "secrets.py"
+    code = ah.main(
+        ["--secrets", str(path)],
+        read_line=lambda prompt: pytest.fail("prompted for a missing drive"),
+        open_browser=lambda url: pytest.fail("opened a browser for a missing drive"),
+    )
+    assert code == 1
+    assert f"{path.parent} is not a folder" in capsys.readouterr().err
+    assert not path.parent.exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs folder permissions to apply")
+def test_main_stops_before_spotify_when_the_drive_is_read_only(tmp_path, capsys):
+    path = tmp_path / "secrets.py"
+    path.write_text(ah.TEMPLATE)
+    tmp_path.chmod(0o500)
+    try:
+        code = ah.main(
+            ["--secrets", str(path)],
+            read_line=lambda prompt: pytest.fail("prompted for a read-only drive"),
+            open_browser=lambda url: pytest.fail("opened a browser for a read-only drive"),
+        )
+    finally:
+        tmp_path.chmod(0o700)
+    assert code == 1
+    assert f"cannot write to {tmp_path}: Permission denied" in capsys.readouterr().err
+    assert [p.name for p in tmp_path.iterdir()] == ["secrets.py"]
 
 
 def test_main_reports_a_rejected_exchange_and_keeps_the_file(tmp_path, capsys):

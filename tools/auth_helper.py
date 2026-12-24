@@ -9,7 +9,7 @@ the refresh token is never printed.
 
 Put the badge into disk mode (tap RESET twice), then run, for example:
 
-    python3 tools/auth_helper.py --secrets /Volumes/<badge drive>/secrets.py
+    python3 tools/auth_helper.py --secrets /Volumes/TUFTY/secrets.py
 
 Register http://127.0.0.1:8888/callback as a redirect URI of your Spotify app
 first (or pass --port and register that port instead).
@@ -291,6 +291,22 @@ def read_secrets(path: Path) -> tuple[str, bool]:
         raise HelperError(f"cannot read {path}: {getattr(error, 'strerror', None) or type(error).__name__}") from None
 
 
+def check_folder(path: Path) -> None:
+    """Fails unless a file can be created next to ``path``, so a wrong drive
+    path or a read-only drive is caught before the user goes through Spotify."""
+    folder = path.parent
+    if not folder.is_dir():
+        raise HelperError(
+            f"{folder} is not a folder; put the badge into disk mode and pass the path of secrets.py on its TUFTY drive"
+        )
+    probe = folder / f".{path.name}.{secrets.token_hex(4)}.probe"
+    try:
+        os.close(os.open(probe, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+        probe.unlink()
+    except OSError as error:
+        raise HelperError(f"cannot write to {folder}: {error.strerror or type(error).__name__}") from None
+
+
 def write_private(path: Path, text: str) -> None:
     """Replaces ``path`` atomically with an owner-only file (where the file
     system has permissions; the badge's FAT drive has none)."""
@@ -337,8 +353,10 @@ def main(
     redirect_uri = f"http://{CALLBACK_HOST}:{args.port}{CALLBACK_PATH}"
 
     try:
+        # Fail on a wrong path or a broken secrets.py before the user goes
+        # through Spotify.
+        check_folder(args.secrets_path)
         source, existed = read_secrets(args.secrets_path)
-        # Fail on a broken secrets.py before the user goes through Spotify.
         update_secrets(source, {})
         try:
             client_id = check_client_id(args.client_id or read_line("Spotify client ID: "))

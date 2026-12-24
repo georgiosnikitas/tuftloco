@@ -68,7 +68,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
    - clone this repository.
 
    Both contain the `tuftloco` app folder and `tools/auth_helper.py`.
-3. **Put the badge into disk mode.** Connect it over USB-C and double-tap **RESET** on the back. A disk named `Tufty2350` appears.
+3. **Put the badge into disk mode.** Connect it over USB-C and double-tap **RESET** on the back. A disk named `TUFTY` appears.
 4. **Add your Wi-Fi and time zone** to `secrets.py` in the root of the disk. Other Badgeware apps share this file, so keep any lines already there.
 
    ```python
@@ -82,10 +82,11 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 5. **Authorize TuftLoco** from the unzipped release or your clone:
 
    ```sh
-   python3 tools/auth_helper.py --secrets /Volumes/Tufty2350/secrets.py
+   python3 tools/auth_helper.py --secrets /Volumes/TUFTY/secrets.py
    ```
 
-   - On Windows or Linux, use the disk's path instead of `/Volumes/Tufty2350`.
+   - On Windows or Linux, use the disk's path instead of `/Volumes/TUFTY`.
+   - The helper checks that it can write next to `secrets.py` before it opens the browser, so a wrong path fails straight away.
    - The helper asks for the client ID and opens Spotify's consent page in your browser. It then adds `SPOTIFY_CLIENT_ID` and `SPOTIFY_REFRESH_TOKEN` to `secrets.py`, leaving every other line as it was.
    - Options:
      - `--client-id` skips the prompt.
