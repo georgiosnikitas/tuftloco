@@ -37,7 +37,7 @@ import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tuftloco"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "TuftLoco"))
 
 from loco.config import CLIENT_ID_CAPACITY  # noqa: E402
 from loco.tokens import REFRESH_TOKEN_CAPACITY, valid_token  # noqa: E402

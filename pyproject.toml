@@ -11,7 +11,7 @@ dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mpy-cross>=1.24", "zxing-cpp>
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tuftloco"]
+pythonpath = ["TuftLoco"]
 addopts = "-q"
 
 [tool.ruff]
@@ -41,7 +41,7 @@ ignore = [
 # The device entry runs inside the badge firmware: badge, screen, image, font,
 # run, rtc, HIRES, VSYNC and BUTTON_* are firmware builtins, and imports follow
 # the chdir/sys.path bootstrap every firmware app starts with.
-"tuftloco/__init__.py" = ["F821", "E402"]
+"TuftLoco/__init__.py" = ["F821", "E402"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["loco"]

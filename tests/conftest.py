@@ -1,7 +1,7 @@
 """Fakes shared by the unit tests.
 
-``loco`` is importable because pyproject.toml puts ``tuftloco/`` on the
-pytest path; the device entry module (``tuftloco/__init__.py``) is never
+``loco`` is importable because pyproject.toml puts ``TuftLoco/`` on the
+pytest path; the device entry module (``TuftLoco/__init__.py``) is never
 imported here because it needs the badge firmware.
 """
 

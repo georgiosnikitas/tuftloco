@@ -46,7 +46,7 @@ jobs:
       - name: Compile every module with mpy-cross
         run: |
           mkdir -p "$RUNNER_TEMP/mpy"
-          find tuftloco -name '*.py' -print0 | while IFS= read -r -d '' f; do
+          find TuftLoco -name '*.py' -print0 | while IFS= read -r -d '' f; do
             mpy-cross -o "$RUNNER_TEMP/mpy/$(echo "$f" | tr / _).mpy" "$f"
           done
 

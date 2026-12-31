@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate tuftloco/loco/bmc.py, the Buy Me a Coffee cup, from the demo.
+"""Regenerate TuftLoco/loco/bmc.py, the Buy Me a Coffee cup, from the demo.
 
 The demo (demo/app.js) draws the cup from SVG paths; the badge fills
 polygons. This flattens the paths' curves, drops the specks too small to
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "demo" / "app.js"
-OUT = ROOT / "tuftloco" / "loco" / "bmc.py"
+OUT = ROOT / "TuftLoco" / "loco" / "bmc.py"
 
 VIEW = (35, 50)
 # Points are stored in tenths of a view-box unit.
@@ -108,7 +108,8 @@ def contours(path):
             if len(current) > 1:
                 out.append(current)
             at = current[0] if current else at
-            current = []
+            # Drawing on without a moveto starts again from here.
+            current = [at]
             command = None
         else:
             raise ValueError("unsupported path command %r" % command)

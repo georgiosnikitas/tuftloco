@@ -43,11 +43,11 @@ jobs:
           ref: ${{ env.TAG }}
 
       # The app folder for the badge, plus the authorization helper, which
-      # imports the app's token rules from ../tuftloco.
+      # imports the app's token rules from ../TuftLoco.
       - name: Build zip
         run: |
           mkdir -p dist
-          zip -r -X "dist/tuftloco-${TAG}.zip" tuftloco tools/auth_helper.py README.md LICENSE \
+          zip -r -X "dist/tuftloco-${TAG}.zip" TuftLoco tools/auth_helper.py README.md LICENSE \
             -x '*/__pycache__/*' '*.pyc' '*/.DS_Store' '*/secrets.py'
           (cd dist && sha256sum "tuftloco-${TAG}.zip" > "tuftloco-${TAG}.zip.sha256")
           unzip -l "dist/tuftloco-${TAG}.zip"

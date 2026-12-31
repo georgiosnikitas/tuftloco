@@ -1,7 +1,7 @@
 """Puts TuftLoco together and runs it one frame at a time.
 
 ``build`` wires the modules to what the badge provides. The entry module
-(``tuftloco/__init__.py``) passes the real MicroPython objects; the tests
+(``TuftLoco/__init__.py``) passes the real MicroPython objects; the tests
 pass fakes. ``App.update`` is the firmware's per-frame callback: it reads
 the buttons, advances the console, sets the case lights and draws.
 """

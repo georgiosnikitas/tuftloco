@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate tuftloco/loco/roots.py from a PEM bundle (certifi by default).
+"""Regenerate TuftLoco/loco/roots.py from a PEM bundle (certifi by default).
 
 TuftLoco verifies every TLS connection against a small, pinned set of root
 certificates. Run this on your PC when Spotify changes certificate chains:
@@ -25,7 +25,7 @@ ROOTS = (
     ("DigiCert Global Root G3", "i.scdn.co (cross-signed chain)"),
 )
 
-OUT = Path(__file__).resolve().parent.parent / "tuftloco" / "loco" / "roots.py"
+OUT = Path(__file__).resolve().parent.parent / "TuftLoco" / "loco" / "roots.py"
 BLOCK = re.compile(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", re.S)
 COMMON_NAME = re.compile(rb"\x06\x03\x55\x04\x03[\x0c\x13]([\x00-\x7f])")
 

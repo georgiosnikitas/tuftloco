@@ -5,7 +5,7 @@ resets the badge. Everything but the wiring to the hardware lives in
 ``loco``.
 """
 
-APP_DIR = "/system/apps/tuftloco"
+APP_DIR = "/system/apps/TuftLoco"
 FONT = "/system/assets/fonts/MonaSans-Medium.af"
 
 import os

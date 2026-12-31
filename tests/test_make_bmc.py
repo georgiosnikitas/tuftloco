@@ -1,5 +1,5 @@
 """tools/make_bmc.py, which turns the demo's Buy Me a Coffee paths into
-tuftloco/loco/bmc.py's polygons."""
+TuftLoco/loco/bmc.py's polygons."""
 
 import math
 import sys
@@ -79,6 +79,7 @@ class TestModule:
         assert len(namespace["CUP"]) == 2
         assert len(namespace["COFFEE"]) == 1
         assert "# The hole inside its rim." in text
+        assert "# The coffee, clockwise." in text
 
     @pytest.mark.parametrize(("cup", "coffee"), [(SQUARE, SQUARE), (SQUARE + " " + HOLE, SQUARE + " " + HOLE)])
     def test_an_unexpected_number_of_polygons_fails(self, cup, coffee):
@@ -116,6 +117,12 @@ class TestContours:
     def test_a_new_move_ends_an_open_contour(self):
         assert mb.contours("M0 0 L1 0 L1 1 M4 4 L5 4") == [[(0, 0), (1, 0), (1, 1)], [(4, 4), (5, 4)]]
 
+    def test_drawing_after_a_close_starts_at_the_closed_contours_start(self):
+        assert mb.contours("M0 0 L1 0 L1 1 Z L2 2 L0 2 Z") == [
+            [(0, 0), (1, 0), (1, 1)],
+            [(0, 0), (2, 2), (0, 2)],
+        ]
+
     def test_a_lone_move_is_no_contour(self):
         assert mb.contours("M0 0 M1 1 Z Z") == []
 
@@ -139,9 +146,9 @@ class TestContours:
         assert (1, -1) in contour
         assert len(contour) > 4
 
-    @pytest.mark.parametrize(("path", "message"), [("M0 0 Q1 1 2 2", "unsupported"), ("1 2", "unsupported")])
-    def test_unsupported_commands_fail(self, path, message):
-        with pytest.raises(ValueError, match=message):
+    @pytest.mark.parametrize("path", ["M0 0 Q1 1 2 2", "1 2"])
+    def test_unsupported_commands_fail(self, path):
+        with pytest.raises(ValueError, match="unsupported"):
             mb.contours(path)
 
     @pytest.mark.parametrize("path", ["M0 0 L1", "M0 0 L1 Z", "M0 0 C1 1 2 2 3"])
@@ -171,7 +178,7 @@ class TestGeometry:
         assert mb.quantise(points) == [(0, 0), (10, 0), (10, 10), (0, 10)]
 
     def test_quantise_keeps_a_triangle(self):
-        assert mb.quantise([(0, 0), (1, 0), (0, 1)]) == [(0, 0), (10, 0), (0, 10)]
+        assert mb.quantise([(0, 0), (1, 0), (2, 0)]) == [(0, 0), (10, 0), (20, 0)]
 
     def test_polygons_drop_specks_and_wind_outline_and_holes(self):
         counter_clockwise = "M0 0 L0 10 L10 10 L10 0 Z"
