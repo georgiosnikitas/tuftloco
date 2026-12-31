@@ -1,4 +1,4 @@
-# TuftLoco for the Tufty 2350
+# Tuftloco for the Tufty 2350
 
 [![CI workflow status on main](https://github.com/georgiosnikitas/tuftloco/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/tuftloco/actions/workflows/ci.yml)
 [![CodeQL workflow status on main](https://github.com/georgiosnikitas/tuftloco/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/georgiosnikitas/tuftloco/actions/workflows/codeql.yml)
@@ -13,13 +13,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/georgiosnikitas)
 
-TuftLoco turns the [Pimoroni Tufty 2350](https://shop.pimoroni.com/products/tufty-2350) badge into a Spotify Connect remote. It shows what your Spotify account is playing and lets you skip tracks, pause, change the volume and move playback between speakers, all from the badge's 320×240 screen and its A, B, C, Up and Down buttons.
+Tuftloco turns the [Pimoroni Tufty 2350](https://shop.pimoroni.com/products/tufty-2350) badge into a Spotify Connect remote. It shows what your Spotify account is playing and lets you skip tracks, pause, change the volume and move playback between speakers, all from the badge's 320×240 screen and its A, B, C, Up and Down buttons.
 
 The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), adapted to the Tufty's screen, buttons and MicroPython firmware. The look follows the [browser demo](demo/) screen by screen.
 
-![TuftLoco on a Tufty 2350](promo/tuftloco.jpeg)
+![Tuftloco on a Tufty 2350](promo/tuftloco.jpeg)
 
-▶️ [Watch TuftLoco in action](promo/tuftloco.mp4)
+▶️ [Watch Tuftloco in action](promo/tuftloco.mp4)
 
 ## Contents
 
@@ -45,7 +45,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 - **Status bar:** shows, from left to right, Wi-Fi signal, battery and a 24-hour clock, next to the speaker that is playing.
 - **Clear states:** connecting, Wi-Fi down, missing setup, revoked authorization, rate limiting, idle, no active device, no devices, restricted speakers and devices without volume control. Each one has its own message.
 - **Resilient polling:** checks playback every 2.5 s and devices every 10 s. Polls never overlap. When Spotify or the network fails, it backs off up to 60 s and honours Spotify's `Retry-After`. It rejoins a lost Wi-Fi network on its own.
-- **Case lights:** the four lights on the back of the badge glow steadily at full brightness while Spotify plays, and breathe slowly from full to dark and back, every 3 s, while it is paused. They stay dark when Spotify has no track loaded, no speaker is active, or TuftLoco is connecting or can't reach Spotify. While Spotify is rate-limiting, they keep showing the last playback state. Switch them off or on from the menu; the setting is remembered across restarts.
+- **Case lights:** the four lights on the back of the badge glow steadily at full brightness while Spotify plays, and breathe slowly from full to dark and back, every 3 s, while it is paused. They stay dark when Spotify has no track loaded, no speaker is active, or Tuftloco is connecting or can't reach Spotify. While Spotify is rate-limiting, they keep showing the last playback state. Switch them off or on from the menu; the setting is remembered across restarts.
 - **Themes:** [Catppuccin](https://catppuccin.com) Macchiato (dark) or Latte (light), remembered across restarts.
 - **Diagnostics:** mode, connection status, Wi-Fi dBm, battery, clock source, last and next poll, pending commands, the last error and a scrolling log.
 - **Simulator:** a built-in fake Spotify account, so you can try every screen without an account or network.
@@ -64,7 +64,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
    - Tick **Web API**.
    - Add `http://127.0.0.1:8888/callback` as a redirect URI.
    - Copy the app's **client ID**.
-2. **Get TuftLoco.** Either:
+2. **Get Tuftloco.** Either:
    - download `tuftloco-<version>.zip` from the [latest release](https://github.com/georgiosnikitas/tuftloco/releases/latest) and unzip it, or
    - clone this repository.
 
@@ -80,7 +80,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
    ```
 
    Leave `REGION` out, or set it to anything else, to skip daylight saving. Without `TIMEZONE`, the clock shows UTC.
-5. **Authorize TuftLoco** from the unzipped release or your clone:
+5. **Authorize Tuftloco** from the unzipped release or your clone:
 
    ```sh
    python3 tools/auth_helper.py --secrets /Volumes/TUFTY/secrets.py
@@ -96,7 +96,7 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 6. **Copy the app.** Copy the `tuftloco` folder, with its `__init__.py`, `icon.png` and `loco` folder, into the disk's `apps` folder, so the app sits at `/system/apps/tuftloco`.
    - The app takes about 250 KB.
    - Leave out any `__pycache__` folder; the badge does not use it.
-7. **Eject the disk** safely. The badge restarts into its launcher; open **TuftLoco**. HOME leaves the app, as in every Badgeware app.
+7. **Eject the disk** safely. The badge restarts into its launcher; open **Tuftloco**. HOME leaves the app, as in every Badgeware app.
 
 **Updating:** replace the `tuftloco` folder in `apps` with the new one. Your theme, case-light setting and Spotify authorization live in `/state/tuftloco.json`, outside the app folder, so they carry over.
 
@@ -133,12 +133,12 @@ The features come from [picoloco](https://github.com/georgiosnikitas/picoloco), 
 
 | The badge says | What to do |
 | --- | --- |
-| *Set up TuftLoco* · *Add your Wi-Fi to secrets.py* | Add `WIFI_SSID` and `WIFI_PASSWORD` to `secrets.py` and restart TuftLoco. |
-| *Set up TuftLoco* · *Run tools/auth_helper.py on your PC.* | The Spotify keys are missing or malformed. Run the [authorization helper](#install) and restart TuftLoco. |
-| *Can't reach the Wi-Fi* | Check the network name, password and router. Diagnostics shows the reason, such as *Wi-Fi network not found* or *Wi-Fi password rejected*. TuftLoco keeps retrying on its own. |
-| *Spotify isn't responding* | Spotify or your internet connection is down. TuftLoco keeps retrying, backing off up to 60 s. |
-| *Spotify needs re-authorizing* | The authorization was revoked or expired. Run the helper again and restart TuftLoco. |
-| *Spotify asked us to slow down - retrying in Ns.* (chip *Wait Ns*) | Spotify is rate-limiting your developer app. TuftLoco waits as long as Spotify asks. |
+| *Set up Tuftloco* · *Add your Wi-Fi to secrets.py* | Add `WIFI_SSID` and `WIFI_PASSWORD` to `secrets.py` and restart Tuftloco. |
+| *Set up Tuftloco* · *Run tools/auth_helper.py on your PC.* | The Spotify keys are missing or malformed. Run the [authorization helper](#install) and restart Tuftloco. |
+| *Can't reach the Wi-Fi* | Check the network name, password and router. Diagnostics shows the reason, such as *Wi-Fi network not found* or *Wi-Fi password rejected*. Tuftloco keeps retrying on its own. |
+| *Spotify isn't responding* | Spotify or your internet connection is down. Tuftloco keeps retrying, backing off up to 60 s. |
+| *Spotify needs re-authorizing* | The authorization was revoked or expired. Run the helper again and restart Tuftloco. |
+| *Spotify asked us to slow down - retrying in Ns.* (chip *Wait Ns*) | Spotify is rate-limiting your developer app. Tuftloco waits as long as Spotify asks. |
 | *No speaker is active - hold A to pick one.* | Hold A and pick a speaker, or start Spotify on a phone, computer or speaker. |
 | *No devices found - open Spotify on your phone, computer, or speaker.* | Spotify only lists devices that are online and have Spotify open. |
 | *… can't be controlled from here.* | Some speakers don't accept remote control through the Web API. Use the speaker's own app. |
@@ -150,7 +150,7 @@ The Diagnostics screen shows the last error and a log of recent events.
 
 ## Security and privacy
 
-- **Only the hosts it needs.** TuftLoco talks to:
+- **Only the hosts it needs.** Tuftloco talks to:
   - `accounts.spotify.com`, to renew its access token
   - `api.spotify.com`, for playback
   - `i.scdn.co`, Spotify's image host, for cover art (art from any other host is ignored)
@@ -160,11 +160,11 @@ The Diagnostics screen shows the last error and a log of recent events.
   - It asks only for the `user-read-playback-state` and `user-modify-playback-state` scopes.
   - It replaces `secrets.py` atomically and never prints the token.
 - **Token rotation.** Spotify may issue a new refresh token on any renewal and retire the old one.
-  - TuftLoco saves the newest token in `/state/tuftloco.json` on the badge, so it survives a restart.
+  - Tuftloco saves the newest token in `/state/tuftloco.json` on the badge, so it survives a restart.
   - A token newly written by the helper always wins over the saved one.
 - **Secrets stay local.** `secrets.py` is listed in [`.gitignore`](.gitignore) and left out of release zips.
 
-Revoke TuftLoco's access at any time under *Manage apps* in your [Spotify account](https://www.spotify.com/account/apps/).
+Revoke Tuftloco's access at any time under *Manage apps* in your [Spotify account](https://www.spotify.com/account/apps/).
 
 ## Browser demo
 
@@ -232,7 +232,7 @@ for f in tuftloco/__init__.py tuftloco/loco/*.py; do mpy-cross -o /tmp/x.mpy "$f
 To release, tag and push:
 
 ```sh
-git tag -a v1.0.0 -m "TuftLoco v1.0.0" && git push origin v1.0.0
+git tag -a v1.0.0 -m "Tuftloco v1.0.0" && git push origin v1.0.0
 ```
 
 To check a download:
@@ -272,12 +272,12 @@ The script flattens the curves to within 0.03 of a unit and drops the specks too
 
 ## Acknowledgements
 
-- [picoloco](https://github.com/georgiosnikitas/picoloco), which TuftLoco's features are based on.
+- [picoloco](https://github.com/georgiosnikitas/picoloco), which Tuftloco's features are based on.
 - [Pimoroni](https://shop.pimoroni.com/products/tufty-2350) for the Tufty 2350 and its Badgeware firmware.
 - [Catppuccin](https://catppuccin.com) for the Macchiato and Latte palettes.
 - [Mona Sans](https://github.com/github/mona-sans), the firmware's typeface.
 
-TuftLoco is not affiliated with or endorsed by Spotify, Pimoroni or Buy Me a Coffee. Spotify is a trademark of Spotify AB.
+Tuftloco is not affiliated with or endorsed by Spotify, Pimoroni or Buy Me a Coffee. Spotify is a trademark of Spotify AB.
 
 ## License
 
