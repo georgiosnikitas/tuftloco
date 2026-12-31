@@ -226,7 +226,7 @@ for f in tuftloco/__init__.py tuftloco/loco/*.py; do mpy-cross -o /tmp/x.mpy "$f
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | [ci.yml](.github/workflows/ci.yml) | Pushes to `main`, pull requests | Runs the unit tests on CPython 3.10 and 3.15 and fails below 99% branch coverage. Runs `ruff check`, `ruff format --check` and an `mpy-cross` compile of every module. Reviews dependencies on pull requests. |
-| [codeql.yml](.github/workflows/codeql.yml) | Pushes to `main`, pull requests, weekly | CodeQL code scanning of the Python, the demo's JavaScript and the workflows, with the `security-and-quality` queries. Results appear under **Security → Code scanning**. |
+| [codeql.yml](.github/workflows/codeql.yml) | Pushes to `main`, pull requests | CodeQL code scanning of the Python, the demo's JavaScript and the workflows, with the `security-and-quality` queries. Results appear under **Security → Code scanning**. |
 | [release.yml](.github/workflows/release.yml) | Tags `v*`, or run manually with an existing tag | Runs both workflows above. Then it publishes a GitHub release with `tuftloco-<tag>.zip`, its SHA-256 checksum and a build-provenance attestation. The zip holds the `tuftloco` folder, the authorization helper, this README and the license. |
 
 To release, tag and push:
